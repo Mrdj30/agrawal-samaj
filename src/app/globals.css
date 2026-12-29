@@ -1,0 +1,261 @@
+@import "tailwindcss";
+
+@theme inline {
+  /* Brand & semantic colors (from /design/05 · Design system.png) */
+  --color-canvas: #F9F8F4;
+  --color-surface: #FFFFFF;
+  --color-primary: #661D33;
+  --color-dark-maroon: #471123;
+  --color-ink: #261B1F;
+  --color-muted: #62565B;
+  --color-border: #E8DFDD;
+  --color-tint: #F6EBEE;
+  --color-saffron: #D08937;
+  --color-success: #236447;
+
+  /* Supporting soft semantic tints & borders matching design screens */
+  --color-tint-border: #EBD5DC;
+  --color-tint-hover: #EEDDE2;
+  --color-tint-active: #E8D2D8;
+  --color-saffron-tint: #FAF0E4;
+  --color-warning-text: #7D4D14; /* 6.34:1 AA+ on #FAF0E4 (upgraded from #9B611F 4.52:1) */
+  --color-warning-border: #EED7B7;
+  --color-success-tint: #E9F3EE;
+  --color-success-border: #CEE4D9;
+  --color-danger: #9B2C2C;
+  --color-danger-tint: #FCECEB;
+  --color-danger-border: #F2CECA;
+  --color-danger-hover: #F9DCDA;
+  --color-neutral-tint: #F3EFEE;
+  --color-border-hover: #D4C7C4;
+  --color-control-border: #CFC1BE;
+  --color-skeleton: #EFE8E6;
+  --color-focus: #661D33;
+  --color-disabled: #EAE4E2;
+
+  /* Typography */
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radius tokens: 8px small, 10px controls, 16px cards, pill */
+  --radius-sm: 8px;
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-pill: 9999px;
+
+  /* Elevation tokens: flat by default, subtle lift only for overlays/toasts */
+  --elevation-none: none;
+  --elevation-subtle: 0 1px 2px rgba(38, 27, 31, 0.06);
+  --elevation-overlay: 0 8px 24px rgba(38, 27, 31, 0.12);
+
+  /* Reusable spacing scale: 4 / 8 / 12 / 16 / 24 / 32 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    min-height: 100vh;
+    font-size: 16px;
+    line-height: 1.6;
+    letter-spacing: 0;
+    font-synthesis: none;
+    overflow-x: clip;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Ensure Inter applies cleanly to all form controls and buttons with no fake bold or text shadow */
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+    letter-spacing: 0;
+    text-shadow: none;
+    font-synthesis: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-shadow: none;
+    font-synthesis: none;
+  }
+
+  /* Accessible visible focus rings across interactive elements */
+  :focus-visible {
+    outline: 2px solid #661D33;
+    outline-offset: 2px;
+  }
+}
+
+/* Hide scrollbars cleanly where horizontal scrolling is intentional */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Shimmer animation for loading skeletons */
+@keyframes samaj-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    #F3ECEA 25%,
+    #FBF8F7 50%,
+    #F3ECEA 75%
+  );
+  background-size: 200% 100%;
+  animation: samaj-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Subtle micro-interactions (150-250ms, never applied to Shok Sandesh) */
+@keyframes samaj-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes samaj-dialog-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes samaj-badge-pop {
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.micro-toast-in {
+  animation: samaj-toast-in 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.micro-dialog-pop {
+  animation: samaj-dialog-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.micro-badge-pop {
+  animation: samaj-badge-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes samaj-pin-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(5px); }
+}
+
+@keyframes samaj-tick-draw {
+  from { stroke-dashoffset: 32; }
+  to { stroke-dashoffset: 0; }
+}
+
+.micro-pin-shake {
+  animation: samaj-pin-shake 260ms ease-in-out both;
+}
+
+.micro-tick-draw {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: samaj-tick-draw 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer,
+  .micro-toast-in,
+  .micro-dialog-pop,
+  .micro-badge-pop,
+  .micro-pin-shake,
+  .micro-tick-draw {
+    animation: none !important;
+    transition: none !important;
+  }
+  .micro-tick-draw {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Compact PIN screen rules for short viewports (360x640, 650px laptops). Keys stay >= 44px. */
+.pin-key {
+  height: 56px;
+}
+.pin-card {
+  padding: 24px;
+}
+.pin-stack {
+  gap: 16px;
+}
+
+@media (max-height: 720px) {
+  .pin-key {
+    height: 48px;
+  }
+  .pin-card {
+    padding: 18px 20px;
+  }
+  .pin-stack {
+    gap: 12px;
+  }
+}
+
+@media (max-height: 650px) {
+  .pin-key {
+    height: 44px;
+  }
+  .pin-card {
+    padding: 14px 18px;
+  }
+  .pin-stack {
+    gap: 10px;
+  }
+}

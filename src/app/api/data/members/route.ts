@@ -1,0 +1,122 @@
+import { NextResponse } from "next/server";
+import { getServerSession } from "@/lib/auth/serverAuth";
+import { readDatabase } from "@/lib/server/db";
+
+export const dynamic = "force-dynamic";
+
+/**
+ * Server-paginated, server-filtered directory & member endpoint.
+ * Never sends the whole database to the browser.
+ * Query params:
+ *   - page (default 1)
+ *   - limit (default 20, max 50)
+ *   - q (search string)
+ *   - gotra
+ *   - blood
+ *   - full=1 (opt-in legacy limit=50 for small internal views)
+ */
+export async function GET(request: Request) {
+  const session = await getServerSession();
+  if (!session || session.user.status !== "approved") {
+    return NextResponse.json(
+      { ok: false, error: "Authentication required." },
+      { status: 401 }
+    );
+  }
+
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
+  const rawLimit = Number(searchParams.get("limit") ?? "20") || 20;
+  const limit = Math.min(50, Math.max(1, rawLimit));
+  const q = (searchParams.get("q") ?? "").trim().toLowerCase();
+  const gotra = (searchParams.get("gotra") ?? "").trim();
+  const surname = (searchParams.get("surname") ?? "").trim();
+  const blood = (searchParams.get("blood") ?? "").trim();
+  const status = (searchParams.get("status") ?? "").trim();
+
+  const db = readDatabase();
+  const isAdmin = session.user.role === "admin";
+
+  const surnameOptions = Array.from(
+    new Set(db.families.map((f) => f.familyName.replace(" family", "")))
+  ).sort();
+
+  const filteredFamilies = db.families.filter((f) => {
+    const matchQ =
+      !q ||
+      f.familyName.toLowerCase().includes(q) ||
+      f.headName.toLowerCase().includes(q) ||
+      f.gotra.toLowerCase().includes(q);
+    const matchG = !gotra || f.gotra === gotra;
+    const matchS = !surname || f.familyName.startsWith(surname);
+    const matchB = !blood || f.bloodGroups.includes(blood);
+    return matchQ && matchG && matchS && matchB;
+  });
+
+  const filteredMembers = db.members.filter((m) => {
+    const matchQ =
+      !q ||
+      m.fullName.toLowerCase().includes(q) ||
+      m.memberCode.toLowerCase().includes(q) ||
+      m.familyName.toLowerCase().includes(q);
+    const matchG = !gotra || m.gotra === gotra;
+    const matchB = !blood || m.bloodGroup === blood;
+    const matchStatus = !status || m.status === status;
+    return matchQ && matchG && matchB && matchStatus;
+  });
+
+  const start = (page - 1) * limit;
+
+  // Slim projected fields only (never send full nested member arrays in list API)
+  const families = filteredFamilies.slice(start, start + limit).map((f) => {
+    const bloodGroupCounts: Record<string, number> = {};
+    if (Array.isArray(f.members) && f.members.length > 0) {
+      for (const m of f.members) {
+        if (m.bloodGroup) {
+          bloodGroupCounts[m.bloodGroup] =
+            (bloodGroupCounts[m.bloodGroup] ?? 0) + 1;
+        }
+      }
+    }
+    return {
+      id: f.id,
+      familyCode: f.familyCode,
+      familyName: f.familyName,
+      headName: f.headName,
+      gotra: f.gotra,
+      city: f.city,
+      memberCount: f.memberCount,
+      bloodGroups: f.bloodGroups,
+      bloodGroupCounts,
+      designatedContact: f.designatedContact,
+    };
+  });
+
+  const members = filteredMembers.slice(start, start + limit).map((m) => ({
+    id: m.id,
+    memberCode: m.memberCode,
+    familyId: m.familyId,
+    familyName: m.familyName,
+    fullName: m.fullName,
+    relationship: m.relationship,
+    gotra: m.gotra,
+    bloodGroup: m.bloodGroup,
+    status: m.status,
+    publicContact:
+      isAdmin || m.relationship === "Head" ? m.publicContact : undefined,
+    email: isAdmin ? m.email : undefined,
+  }));
+
+  return NextResponse.json({
+    ok: true,
+    page,
+    limit,
+    families,
+    members,
+    surnameOptions,
+    totalFamilies: filteredFamilies.length,
+    totalMembers: filteredMembers.length,
+    dbTotalFamilies: db.families.length,
+    dbTotalMembers: db.members.length,
+  });
+}

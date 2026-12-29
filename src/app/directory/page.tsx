@@ -1,0 +1,334 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  Eyebrow,
+  SearchInput,
+  NoticeBanner,
+  TableContainer,
+  DataTable,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableHeaderCell,
+  TableCell,
+  TablePagination,
+  EmptyState,
+  LoadingState,
+  Button,
+} from "@/components";
+import { MemberShell } from "@/components/layout/MemberShell";
+import { GOTRA_OPTIONS, BLOOD_GROUP_OPTIONS } from "@/data/siteConstants";
+
+interface DirectoryFamilyItem {
+  id: string;
+  familyCode: string;
+  familyName: string;
+  headName: string;
+  gotra: string;
+  city: string;
+  memberCount: number;
+  bloodGroups: string[];
+  bloodGroupCounts?: Record<string, number>;
+  designatedContact?: string;
+}
+
+export default function DirectoryPage() {
+  const listTopRef = React.useRef<HTMLDivElement | null>(null);
+  const [pageSize, setPageSize] = React.useState<10 | 20 | 50>(10);
+  const PREVIEW_COUNT = 6;
+  const [query, setQuery] = React.useState("");
+  const [gotraFilter, setGotraFilter] = React.useState("");
+  const [surnameFilter, setSurnameFilter] = React.useState("");
+  const [bloodFilter, setBloodFilter] = React.useState("");
+  const [showAll, setShowAll] = React.useState(false);
+  const [page, setPage] = React.useState(1);
+  const [familiesList, setFamiliesList] = React.useState<DirectoryFamilyItem[]>([]);
+  const [surnameOptions, setSurnameOptions] = React.useState<string[]>([]);
+  const [totalFamilies, setTotalFamilies] = React.useState(0);
+  const [dbTotalFamilies, setDbTotalFamilies] = React.useState(0);
+  const [loading, setLoading] = React.useState(true);
+
+  const hasActiveFilter = Boolean(
+    query.trim() || gotraFilter || surnameFilter || bloodFilter
+  );
+  const isExpanded = showAll || hasActiveFilter;
+  const effectiveLimit = isExpanded ? pageSize : PREVIEW_COUNT;
+  const effectivePage = isExpanded ? page : 1;
+
+  // Fetch only the current page (6 preview or 20 paginated) with server-side search/filters
+  React.useEffect(() => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      setLoading(true);
+      const params = new URLSearchParams({
+        page: String(effectivePage),
+        limit: String(effectiveLimit),
+      });
+      if (query.trim()) params.set("q", query.trim());
+      if (gotraFilter) params.set("gotra", gotraFilter);
+      if (surnameFilter) params.set("surname", surnameFilter);
+      if (bloodFilter) params.set("blood", bloodFilter);
+
+      fetch(`/api/data/members?${params.toString()}`, {
+        cache: "no-store",
+        signal: controller.signal,
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then(
+          (
+            data: {
+              ok?: boolean;
+              families?: DirectoryFamilyItem[];
+              surnameOptions?: string[];
+              totalFamilies?: number;
+              dbTotalFamilies?: number;
+            } | null
+          ) => {
+            if (data?.ok && Array.isArray(data.families)) {
+              setFamiliesList(data.families);
+              setTotalFamilies(data.totalFamilies ?? data.families.length);
+              setDbTotalFamilies(data.dbTotalFamilies ?? data.families.length);
+              if (Array.isArray(data.surnameOptions) && data.surnameOptions.length > 0) {
+                setSurnameOptions(data.surnameOptions);
+              }
+            }
+          }
+        )
+        .catch(() => {})
+        .finally(() => {
+          if (!controller.signal.aborted) setLoading(false);
+        });
+    }, query.trim() ? 150 : 0);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [effectivePage, effectiveLimit, query, gotraFilter, surnameFilter, bloodFilter]);
+
+  const countBloodGroup = (fam: DirectoryFamilyItem, bg: string): number => {
+    if (!bg) return 0;
+    const fromCounts = fam.bloodGroupCounts?.[bg];
+    if (typeof fromCounts === "number") return fromCounts;
+    return fam.bloodGroups.includes(bg) ? 1 : 0;
+  };
+
+  const totalPages = Math.max(1, Math.ceil(totalFamilies / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedFamilies = familiesList;
+
+  const handlePageChange = (nextPage: number) => {
+    setPage(nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const clearFilters = () => {
+    setQuery("");
+    setGotraFilter("");
+    setSurnameFilter("");
+    setBloodFilter("");
+    setPage(1);
+  };
+
+  return (
+    <MemberShell>
+      <div className="space-y-6" ref={listTopRef}>
+        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <Eyebrow>Directory</Eyebrow>
+            <h1 className="mt-1 text-[32px] font-bold tracking-[-0.01em] text-ink">
+              Family directory
+            </h1>
+            <p className="mt-1 text-[14px] text-muted">
+              Search by family, gotra or blood group.
+            </p>
+          </div>
+        </div>
+
+        {/* Search & filters */}
+        <div className="space-y-3">
+          <SearchInput
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search family or head name"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Filter by gotra"
+              value={gotraFilter}
+              onChange={(e) => {
+                setGotraFilter(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[44px] sm:min-h-0 sm:h-9 rounded-full border border-border bg-surface px-4 text-[16px] sm:text-[14px] font-medium text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="">Gotra: All</option>
+              {GOTRA_OPTIONS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by surname"
+              value={surnameFilter}
+              onChange={(e) => {
+                setSurnameFilter(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[44px] sm:min-h-0 sm:h-9 rounded-full border border-border bg-surface px-4 text-[16px] sm:text-[14px] font-medium text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="">Surname: All</option>
+              {surnameOptions.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Filter by blood group"
+              value={bloodFilter}
+              onChange={(e) => {
+                setBloodFilter(e.target.value);
+                setPage(1);
+              }}
+              className="min-h-[44px] sm:min-h-0 sm:h-9 rounded-full border border-border bg-surface px-4 text-[16px] sm:text-[14px] font-medium text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            >
+              <option value="">Blood group: All</option>
+              {BLOOD_GROUP_OPTIONS.map((bg) => (
+                <option key={bg} value={bg}>
+                  {bg}
+                </option>
+              ))}
+            </select>
+            <label className="inline-flex items-center gap-2 text-[14px] text-muted sm:ml-auto">
+              <span>Show:</span>
+              <select
+                aria-label="Families per page"
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value) as 10 | 20 | 50);
+                  setShowAll(true);
+                  setPage(1);
+                }}
+                className="min-h-[44px] sm:min-h-0 sm:h-9 rounded-full border border-border bg-surface px-3 text-[14px] font-semibold text-ink focus:border-focus focus:outline-none focus:ring-2 focus:ring-primary/20"
+              >
+                <option value={10}>10</option>
+                <option value={20}>20</option>
+                <option value={50}>50</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <NoticeBanner
+          title="Member privacy"
+          description="Only family-head and business numbers are visible to approved members."
+        />
+
+        {loading ? (
+          <LoadingState label="Loading families..." rows={5} />
+        ) : pagedFamilies.length === 0 ? (
+          <EmptyState
+            title="No families found"
+            description="Clear filters or try another name."
+            actionLabel="Clear filters"
+            onAction={clearFilters}
+          />
+        ) : (
+          <div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-[14px] text-muted">
+              <p>
+                <strong className="font-semibold text-ink">
+                  {dbTotalFamilies} families
+                </strong>{" "}
+                · Showing {pagedFamilies.length} of {totalFamilies} matching
+              </p>
+              {showAll && !hasActiveFilter ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAll(false);
+                    setPage(1);
+                  }}
+                  className="font-semibold text-primary hover:underline cursor-pointer"
+                >
+                  Show 6 only
+                </button>
+              ) : null}
+            </div>
+
+            {/* 3-column desktop / 2-column tablet / 1-column phone card grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {pagedFamilies.map((fam) => {
+                const bgCount = bloodFilter ? countBloodGroup(fam, bloodFilter) : 0;
+                return (
+                  <Link
+                    key={fam.id}
+                    href={`/directory/${fam.id}`}
+                    className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <h2 className="text-[17px] font-semibold text-ink truncate">
+                          {fam.familyName}
+                        </h2>
+                        <span className="shrink-0 rounded-full bg-tint px-2.5 py-0.5 text-[13px] font-semibold text-primary">
+                          {bloodFilter
+                            ? `${bloodFilter}: ${bgCount}`
+                            : `${fam.memberCount}`}
+                        </span>
+                      </div>
+                      <p className="text-[14px] text-muted truncate">
+                        Head: {fam.headName}
+                      </p>
+                      <p className="text-[14px] text-muted truncate">
+                        {fam.gotra} gotra · {fam.city}
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-[14px]">
+                      <span className="text-muted truncate">
+                        {bloodFilter
+                          ? `${bloodFilter}: ${bgCount} ${bgCount === 1 ? "member" : "members"}`
+                          : fam.bloodGroups.slice(0, 4).join(", ")}
+                      </span>
+                      <span className="shrink-0 font-semibold text-primary group-hover:underline">
+                        View →
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {!isExpanded && totalFamilies > PREVIEW_COUNT ? (
+              <div className="mt-6 flex justify-center">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setShowAll(true);
+                    setPage(1);
+                  }}
+                >
+                  View all ({totalFamilies})
+                </Button>
+              </div>
+            ) : isExpanded && totalPages > 1 ? (
+              <TablePagination
+                summary={`Showing ${pagedFamilies.length ? (safePage - 1) * pageSize + 1 : 0}–${(safePage - 1) * pageSize + pagedFamilies.length} of ${totalFamilies} families`}
+                currentPage={safePage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            ) : null}
+          </div>
+        )}
+      </div>
+    </MemberShell>
+  );
+}

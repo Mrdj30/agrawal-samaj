@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Akola Agrawal Samaj",
+    "slug": "akola-agrawal-samaj",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "akolasamaj",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F9F8F4",
+    "splash": {
+      "image": "./assets/splash.png",
+      "backgroundColor": "#471123",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "org.akolaagrawalsamaj.app"
+    },
+    "android": {
+      "package": "org.akolaagrawalsamaj.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#661D33"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
