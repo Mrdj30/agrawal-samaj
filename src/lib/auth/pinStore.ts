@@ -324,7 +324,11 @@ export function revokeAllDevicesForEmail(email: string): void {
 
 export function isDemoOtpAllowed(): boolean {
   const mode = process.env.NEXT_PUBLIC_DATA_MODE ?? "demo";
-  return process.env.NODE_ENV !== "production" && mode === "demo";
+  if (mode !== "demo") return false;
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.ALLOW_DEMO_OTP === "true"
+  );
 }
 
 export function buildCookieOptions(maxAgeSec: number) {

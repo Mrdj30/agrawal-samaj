@@ -96,9 +96,11 @@ export function AuthProvider({
     error?: string;
     status?: "approved" | "pending" | "unregistered";
   } => {
+    const mode = process.env.NEXT_PUBLIC_DATA_MODE ?? "demo";
     const demoAllowed =
-      process.env.NODE_ENV !== "production" &&
-      (process.env.NEXT_PUBLIC_DATA_MODE ?? "demo") === "demo";
+      mode === "demo" &&
+      (process.env.NODE_ENV !== "production" ||
+        process.env.NEXT_PUBLIC_ALLOW_DEMO_OTP === "true");
 
     if (!demoAllowed) {
       return {

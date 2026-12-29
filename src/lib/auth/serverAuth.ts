@@ -19,11 +19,16 @@ export interface ServerSession {
 
 /**
  * Checks whether dummy OTP login is permitted in the current runtime.
- * Dummy OTP is ALWAYS disabled in production builds.
+ * Disabled by default in production; set ALLOW_DEMO_OTP=true (with
+ * NEXT_PUBLIC_DATA_MODE=demo) only for hosted demo deployments.
  */
 export function isDemoOtpAllowed(): boolean {
   const mode = process.env.NEXT_PUBLIC_DATA_MODE ?? "demo";
-  return process.env.NODE_ENV !== "production" && mode === "demo";
+  if (mode !== "demo") return false;
+  return (
+    process.env.NODE_ENV !== "production" ||
+    process.env.ALLOW_DEMO_OTP === "true"
+  );
 }
 
 /**
