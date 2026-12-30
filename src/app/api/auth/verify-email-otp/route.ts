@@ -161,6 +161,7 @@ export async function POST(request: Request) {
       existingReTrusted ||
         (existingDevice && existingDevice.email === account.email.toLowerCase())
     ),
+    lastActivityAt: now,
     redirectTo: skipPinSetup ? destination : "/setup-pin",
   });
 

@@ -50,6 +50,8 @@ function VerifyEmailOtpContent() {
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
+        hasExistingPin?: boolean;
+        lastActivityAt?: number;
         redirectTo?: string;
       };
       if (!res.ok || !data.ok) {
@@ -57,8 +59,18 @@ function VerifyEmailOtpContent() {
         return;
       }
 
-      if (isStepUp) {
-        window.location.href = data.redirectTo || "/admin";
+      // Reset client inactivity clock immediately so InactivityLockGuard never
+      // kicks a freshly signed-in user back to /auth?locked=1.
+      const now = data.lastActivityAt ?? Date.now();
+      try {
+        window.localStorage.setItem("samaj_last_activity_at", String(now));
+      } catch {
+        // Ignore storage errors.
+      }
+
+      if (isStepUp || data.hasExistingPin) {
+        // Hard navigation so server layout hydrates the new httpOnly session cookies immediately.
+        window.location.href = data.redirectTo || "/directory";
       } else {
         router.push("/setup-pin");
       }

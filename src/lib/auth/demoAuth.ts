@@ -5,6 +5,7 @@ export const AUTH_STORAGE_KEY = "akola_samaj_auth_session";
 export const PENDING_PHONE_KEY = "akola_samaj_pending_phone";
 
 export interface DemoUser {
+  email?: string;
   phone: string;
   normalizedPhone: string;
   name: string;
@@ -23,12 +24,12 @@ export const DEMO_ACCOUNTS: DemoUser[] = [
     status: "approved",
     role: "admin",
   },
-  // Test MEMBER login
+  // Test MEMBER login (matches server M-1000, not Pooja Bansal's M-1024)
   {
-    phone: "+91 00000 01024",
-    normalizedPhone: "0000001024",
+    phone: "+91 00000 01000",
+    normalizedPhone: "0000001000",
     name: "Kavita Goyal",
-    memberCode: "M-1024",
+    memberCode: "M-1000",
     status: "approved",
     role: "member",
   },

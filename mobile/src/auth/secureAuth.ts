@@ -72,7 +72,7 @@ export const DEMO_ACCOUNTS: MobileAccount[] = [
   {
     email: "member@example.com",
     name: "Kavita Goyal",
-    memberCode: "M-1024",
+    memberCode: "M-1000",
     status: "approved",
     role: "member",
   },
@@ -137,8 +137,17 @@ export async function loadTrustedSession(): Promise<{
     if (!raw) {
       return { account: null, hasPin: false, failedAttempts: 0 };
     }
+    const parsed = JSON.parse(raw) as MobileAccount;
+    // Repair stale duplicate member ID from before Kavita Goyal was moved to M-1000
+    if (
+      parsed.email?.trim().toLowerCase() === "member@example.com" &&
+      parsed.memberCode === "M-1024"
+    ) {
+      parsed.memberCode = "M-1000";
+      await secureSet(KEY_SESSION, JSON.stringify(parsed));
+    }
     return {
-      account: JSON.parse(raw) as MobileAccount,
+      account: parsed,
       hasPin: true,
       failedAttempts: Number(failedRaw ?? "0") || 0,
     };
@@ -150,7 +159,10 @@ export async function loadTrustedSession(): Promise<{
 export async function verifyStoredPin(pin: string): Promise<{
   ok: boolean;
   locked: boolean;
+  unreachable?: boolean;
   attemptsRemaining: number;
+  error?: string;
+  account?: MobileAccount;
 }> {
   const raw = await secureGet(KEY_SESSION);
   if (!raw) {
@@ -161,6 +173,8 @@ export async function verifyStoredPin(pin: string): Promise<{
     ok?: boolean;
     locked?: boolean;
     attemptsRemaining?: number;
+    error?: string;
+    account?: MobileAccount;
   }>("/api/mobile/pin", {
     method: "POST",
     body: {
@@ -170,9 +184,29 @@ export async function verifyStoredPin(pin: string): Promise<{
     },
   });
 
+  if (res.unreachable) {
+    return {
+      ok: false,
+      locked: false,
+      unreachable: true,
+      attemptsRemaining: MAX_PIN_ATTEMPTS,
+      error: res.error || "Cannot reach server.",
+    };
+  }
+
   if (res.ok) {
-    await secureSet(KEY_FAILED, "0");
-    return { ok: true, locked: false, attemptsRemaining: MAX_PIN_ATTEMPTS };
+    const freshAccount = res.data?.account ?? account;
+    await Promise.all([
+      secureSet(KEY_SESSION, JSON.stringify(freshAccount)),
+      secureSet(KEY_FAILED, "0"),
+      secureSet(KEY_LAST_ACTIVITY, String(Date.now())),
+    ]);
+    return {
+      ok: true,
+      locked: false,
+      attemptsRemaining: MAX_PIN_ATTEMPTS,
+      account: freshAccount,
+    };
   }
 
   const locked = Boolean(res.data?.locked);
@@ -180,7 +214,12 @@ export async function verifyStoredPin(pin: string): Promise<{
   if (locked) {
     await clearTrustedSession();
   }
-  return { ok: false, locked, attemptsRemaining };
+  return {
+    ok: false,
+    locked,
+    attemptsRemaining,
+    error: res.data?.error || res.error,
+  };
 }
 
 export async function clearTrustedSession(): Promise<void> {

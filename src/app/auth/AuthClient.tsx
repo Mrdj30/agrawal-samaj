@@ -36,7 +36,7 @@ export function AuthClient({
   initialDevice?: TrustedDeviceInfo | null;
 }) {
   const router = useRouter();
-  const { user, signOut } = useAuth();
+  const { setSessionUser } = useAuth();
   const [device, setDevice] = React.useState<TrustedDeviceInfo | null>(
     initialDevice?.trusted ? initialDevice : null
   );
@@ -143,6 +143,13 @@ export function AuthClient({
         email?: string;
         redirectTo?: string;
         lastActivityAt?: number;
+        user?: {
+          email?: string;
+          name: string;
+          memberCode: string;
+          status: "approved" | "pending" | "rejected";
+          role: "member" | "admin";
+        };
         error?: string;
       };
 
@@ -163,13 +170,22 @@ export function AuthClient({
         return;
       }
 
+      const now = data.lastActivityAt ?? Date.now();
       try {
-        window.localStorage.setItem(
-          "samaj_last_activity_at",
-          String(data.lastActivityAt ?? Date.now())
-        );
+        window.localStorage.setItem("samaj_last_activity_at", String(now));
       } catch {
         // Ignore storage errors.
+      }
+      if (data.user) {
+        setSessionUser({
+          phone: "",
+          normalizedPhone: "",
+          name: data.user.name,
+          memberCode: data.user.memberCode,
+          status: data.user.status,
+          role: data.user.role,
+          email: data.user.email,
+        });
       }
 
       // Smooth SPA navigation (no full reload) to prefetched target
@@ -292,23 +308,6 @@ export function AuthClient({
                   Enter your registered Gmail address. Approved members and
                   admins only.
                 </p>
-
-                {user ? (
-                  <div className="mt-5 rounded-xl border border-border bg-canvas px-4 py-3 text-[14px] flex items-center justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-ink">
-                        Signed in as {user.name}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => signOut()}
-                      className="font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      Sign out
-                    </button>
-                  </div>
-                ) : null}
 
                 {pinError ? (
                   <div

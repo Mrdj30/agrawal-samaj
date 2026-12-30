@@ -30,6 +30,7 @@ interface AuthContextValue {
     status?: "approved" | "pending" | "unregistered";
   };
   submitMembershipRequest: (data: Omit<PendingRequestInfo, "referenceCode">) => string;
+  setSessionUser: (nextUser: DemoUser | null) => void;
   signOut: () => void;
 }
 
@@ -52,11 +53,17 @@ export function AuthProvider({
 
   React.useEffect(() => {
     try {
-      const rawUser = window.localStorage.getItem(AUTH_STORAGE_KEY);
-      if (rawUser) {
-        setUser(JSON.parse(rawUser) as DemoUser);
-      } else if (initialUser) {
+      // Server session is the single source of truth.
+      // If server has no unlocked session (logged out or locked), clear any stale localStorage user.
+      if (initialUser) {
         setUser(initialUser);
+        window.localStorage.setItem(
+          AUTH_STORAGE_KEY,
+          JSON.stringify(initialUser)
+        );
+      } else {
+        setUser(null);
+        window.localStorage.removeItem(AUTH_STORAGE_KEY);
       }
       const rawReq = window.localStorage.getItem(PENDING_REQ_KEY);
       if (rawReq) {
@@ -191,6 +198,7 @@ export function AuthProvider({
         startOtpSignIn,
         verifyOtp,
         submitMembershipRequest,
+        setSessionUser: persistUser,
         signOut,
       }}
     >

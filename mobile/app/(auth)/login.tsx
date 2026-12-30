@@ -84,19 +84,24 @@ export default function LoginScreen() {
   const handlePinComplete = async (entered: string) => {
     const res = await unlockWithPin(entered);
     if (res.ok) {
-      router.replace("/(tabs)");
+      const role = res.account?.role ?? trustedAccount?.role;
+      router.replace(role === "admin" ? "/admin" : "/(tabs)");
       return;
     }
     setPin("");
-    if (res.locked) {
+    if (res.unreachable) {
+      setPinError(res.error || "Cannot reach server. Please check connection.");
+    } else if (res.locked) {
       setPinError(
-        "5 wrong attempts reached. Please sign in again with email OTP."
+        res.error ||
+          "5 wrong attempts reached. Please sign in again with email OTP."
       );
     } else {
       setPinError(
-        `Incorrect PIN. ${res.attemptsRemaining} ${
-          res.attemptsRemaining === 1 ? "attempt" : "attempts"
-        } remaining.`
+        res.error ||
+          `Incorrect PIN. ${res.attemptsRemaining} ${
+            res.attemptsRemaining === 1 ? "attempt" : "attempts"
+          } remaining.`
       );
     }
   };
@@ -105,7 +110,7 @@ export default function LoginScreen() {
     const ok = await promptBiometrics();
     if (ok) {
       unlockSession();
-      router.replace("/(tabs)");
+      router.replace(trustedAccount?.role === "admin" ? "/admin" : "/(tabs)");
     }
   };
 

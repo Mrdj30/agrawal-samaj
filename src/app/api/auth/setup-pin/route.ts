@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
   DEMO_SESSION_COOKIE,
+  LAST_ACTIVITY_COOKIE,
   OTP_STEP_COOKIE,
   TRUSTED_DEVICE_COOKIE,
   TRUSTED_DEVICE_MAX_AGE_SEC,
@@ -73,6 +74,7 @@ export async function POST(request: Request) {
 
   // Create salted hash and store trusted device record (30 days)
   const device = createTrustedDevice(account, pin);
+  const now = Date.now();
 
   const response = NextResponse.json({
     ok: true,
@@ -83,6 +85,7 @@ export async function POST(request: Request) {
       status: account.status,
       role: account.role,
     },
+    lastActivityAt: now,
     redirectTo: account.role === "admin" ? "/admin" : "/directory",
   });
 
@@ -108,6 +111,13 @@ export async function POST(request: Request) {
         sessionVersion: device.sessionVersion,
       })
     ),
+    buildCookieOptions(60 * 60 * 24)
+  );
+
+  // Reset server inactivity timestamp so fresh login never immediately locks
+  response.cookies.set(
+    LAST_ACTIVITY_COOKIE,
+    String(now),
     buildCookieOptions(60 * 60 * 24)
   );
 

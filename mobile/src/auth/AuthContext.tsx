@@ -23,7 +23,10 @@ interface AuthContextValue {
   unlockWithPin: (pin: string) => Promise<{
     ok: boolean;
     locked: boolean;
+    unreachable?: boolean;
     attemptsRemaining: number;
+    error?: string;
+    account?: MobileAccount;
   }>;
   unlockSession: () => void;
   lockSession: (returnPath?: string) => void;
@@ -79,6 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const now = Date.now();
       lastWriteRef.current = now;
       void saveLastActivity(now);
+      if (res.account) {
+        setTrustedAccount(res.account);
+      }
       setIsUnlocked(true);
     } else if (res.locked) {
       setTrustedAccount(null);

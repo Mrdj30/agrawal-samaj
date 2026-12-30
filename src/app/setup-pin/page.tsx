@@ -50,6 +50,7 @@ export default function SetupPinPage() {
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
+        lastActivityAt?: number;
         redirectTo?: string;
       };
       if (!res.ok || !data.ok) {
@@ -58,6 +59,15 @@ export default function SetupPinPage() {
         setConfirmPin("");
         setStep("create");
         return;
+      }
+
+      try {
+        window.localStorage.setItem(
+          "samaj_last_activity_at",
+          String(data.lastActivityAt ?? Date.now())
+        );
+      } catch {
+        // Ignore storage errors.
       }
 
       // Hard navigation so server layout reads the new httpOnly cookies immediately
