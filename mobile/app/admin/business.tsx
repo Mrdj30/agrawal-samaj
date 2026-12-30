@@ -125,7 +125,7 @@ export default function AdminBusinessScreen() {
           <Eyebrow>Directory moderation</Eyebrow>
           <Text style={styles.title}>Business</Text>
           <Text style={styles.meta}>
-            Review, approve, edit, or remove member listings.
+            View, edit, or remove member listings.
           </Text>
         </View>
 
@@ -205,23 +205,6 @@ export default function AdminBusinessScreen() {
                     variant="outline"
                     onPress={() => setExpandedId(isOpen ? null : biz.id)}
                   />
-                  {biz.status === "pending" ? (
-                    <>
-                      <Button
-                        label="Approve"
-                        loading={busyId === biz.id}
-                        onPress={() => void act(biz.id, "approve")}
-                      />
-                      <Button
-                        label="Reject"
-                        variant="outline"
-                        onPress={() => {
-                          setRejectingId(biz.id);
-                          setRejectReason("");
-                        }}
-                      />
-                    </>
-                  ) : null}
                   <Button
                     label="Edit"
                     variant="outline"

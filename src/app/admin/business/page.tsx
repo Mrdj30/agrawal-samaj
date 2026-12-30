@@ -141,7 +141,7 @@ export default function AdminBusinessPage() {
             Business
           </h1>
           <p className="mt-1 text-[14px] text-muted">
-            Review, approve, edit, or remove member business listings.
+            View, edit, or remove member business listings.
           </p>
         </div>
 
@@ -275,29 +275,6 @@ export default function AdminBusinessPage() {
                         >
                           View
                         </Button>
-                        {biz.status === "pending" ? (
-                          <>
-                            <Button
-                              size="sm"
-                              isLoading={isBusy}
-                              leftIcon={<CheckCircle2 className="h-4 w-4" />}
-                              onClick={() => act(biz.id, "approve")}
-                            >
-                              Approve
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="danger"
-                              leftIcon={<XCircle className="h-4 w-4" />}
-                              onClick={() => {
-                                setRejectingId(biz.id);
-                                setRejectReason("");
-                              }}
-                            >
-                              Reject
-                            </Button>
-                          </>
-                        ) : null}
                         <Button
                           size="sm"
                           variant="outline"
