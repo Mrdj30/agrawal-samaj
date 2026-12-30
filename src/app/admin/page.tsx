@@ -13,6 +13,7 @@ import type { MembershipApplication } from "@/lib/data/membershipApplications";
 export default function AdminOverviewPage() {
   const [totalFamilies, setTotalFamilies] = React.useState<number | null>(null);
   const [totalMembers, setTotalMembers] = React.useState<number | null>(null);
+  const [pendingCount, setPendingCount] = React.useState<number | null>(null);
   const [pendingApps, setPendingApps] = React.useState<MembershipApplication[]>([]);
 
   const loadSummary = React.useCallback(() => {
@@ -24,6 +25,7 @@ export default function AdminOverviewPage() {
             ok?: boolean;
             totalFamilies?: number;
             totalMembers?: number;
+            pendingCount?: number;
             pendingApplications?: MembershipApplication[];
           } | null
         ) => {
@@ -33,6 +35,9 @@ export default function AdminOverviewPage() {
           }
           if (typeof data.totalMembers === "number") {
             setTotalMembers(data.totalMembers);
+          }
+          if (typeof data.pendingCount === "number") {
+            setPendingCount(data.pendingCount);
           }
           if (Array.isArray(data.pendingApplications)) {
             setPendingApps(data.pendingApplications);
@@ -50,62 +55,66 @@ export default function AdminOverviewPage() {
 
   return (
     <AdminShell>
-      <div className="space-y-8">
+      <div className="space-y-5">
         <div>
           <Eyebrow>Overview</Eyebrow>
-          <h1 className="mt-1 text-[32px] font-bold tracking-[-0.01em] text-ink">
+          <h1 className="mt-0.5 text-[26px] font-bold tracking-[-0.01em] text-ink">
             Admin overview
           </h1>
-          <p className="mt-1 text-[14px] text-muted">
+          <p className="text-[13px] text-muted">
             {SITE_META.demoDate} · {SITE_META.name}
           </p>
         </div>
 
-        {/* 4 KPI Cards — derived from the same /api/admin/summary DB query */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+        {/* 4 compact KPI Cards — derived from the same /api/admin/summary DB query */}
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
           <KpiCard
             label="Total families"
             value={totalFamilies !== null ? <CountUpNumber value={totalFamilies} /> : "—"}
-            icon={<Users className="h-5 w-5" />}
+            icon={<Users className="h-4 w-4" />}
           />
           <KpiCard
             label="Total members"
             value={totalMembers !== null ? <CountUpNumber value={totalMembers} /> : "—"}
-            icon={<UserRound className="h-5 w-5" />}
+            icon={<UserRound className="h-4 w-4" />}
           />
           <KpiCard
             label="Pending approvals"
-            value={<CountUpNumber value={pendingApps.length} />}
-            icon={<Clock className="h-5 w-5 text-[#9B611F]" />}
+            value={
+              <CountUpNumber
+                value={pendingCount !== null ? pendingCount : pendingApps.length}
+              />
+            }
+            icon={<Clock className="h-4 w-4 text-[#7D4D14]" />}
             highlight="saffron"
           />
           <KpiCard
             label="Today's birthdays"
             value={SITE_META.todaysBirthdaysCount}
-            icon={<Calendar className="h-5 w-5" />}
+            icon={<Calendar className="h-4 w-4" />}
           />
         </div>
 
-        {/* Needs attention & Communication activity */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card className="p-6 flex flex-col gap-4">
-            <h2 className="text-[18px] font-bold text-ink">Needs attention</h2>
+        {/* Two compact panels fitting comfortably on a laptop screen */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <Card className="p-5 flex flex-col gap-3">
+            <h2 className="text-[16px] font-bold text-ink">Needs attention</h2>
             <div className="divide-y divide-border">
               {pendingApps.length === 0 ? (
-                <p className="py-4 text-[14px] text-muted">
+                <p className="py-3 text-[13px] text-muted">
                   No pending approvals right now.
                 </p>
               ) : (
                 pendingApps.slice(0, 3).map((item) => (
                   <div
                     key={item.id}
-                    className="flex items-center justify-between gap-4 py-3.5 first:pt-0"
+                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0"
                   >
                     <div className="min-w-0">
-                      <p className="text-[14px] font-semibold text-ink truncate">
+                      <p className="text-[13px] font-semibold text-ink truncate">
                         {item.fullName}
                       </p>
-                      <p className="text-[14px] text-muted">
+                      <p className="text-[12px] text-muted">
                         {item.referenceCode} · {item.city} · {item.gotra} gotra
                       </p>
                     </div>
@@ -114,27 +123,27 @@ export default function AdminOverviewPage() {
                 ))
               )}
             </div>
-            <div className="pt-1">
+            <div>
               <Link href="/admin/approvals">
-                <Button size="md">Review approvals</Button>
+                <Button size="sm">Review approvals</Button>
               </Link>
             </div>
           </Card>
 
-          <Card className="p-6 flex flex-col gap-4">
-            <h2 className="text-[18px] font-bold text-ink">
+          <Card className="p-5 flex flex-col gap-3">
+            <h2 className="text-[16px] font-bold text-ink">
               Communication activity
             </h2>
             <div className="divide-y divide-border">
               <Link
                 href="/admin/wishes"
-                className="flex items-center justify-between gap-4 py-3.5 first:pt-0 hover:bg-canvas/60 -mx-2 px-2 rounded-lg transition-colors"
+                className="flex items-center justify-between gap-3 py-2.5 first:pt-0 hover:bg-canvas/60 -mx-2 px-2 rounded-lg transition-colors"
               >
                 <div>
-                  <p className="text-[14px] font-semibold text-ink">
+                  <p className="text-[13px] font-semibold text-ink">
                     Automatic birthday wishes
                   </p>
-                  <p className="text-[14px] text-muted">
+                  <p className="text-[12px] text-muted">
                     6 delivered · 2 scheduled today
                   </p>
                 </div>
@@ -142,13 +151,13 @@ export default function AdminOverviewPage() {
               </Link>
               <Link
                 href="/admin/whatsapp"
-                className="flex items-center justify-between gap-4 py-3.5 hover:bg-canvas/60 -mx-2 px-2 rounded-lg transition-colors"
+                className="flex items-center justify-between gap-3 py-2.5 hover:bg-canvas/60 -mx-2 px-2 rounded-lg transition-colors"
               >
                 <div>
-                  <p className="text-[14px] font-semibold text-ink">
+                  <p className="text-[13px] font-semibold text-ink">
                     New Year Samaj Milan
                   </p>
-                  <p className="text-[14px] text-muted">
+                  <p className="text-[12px] text-muted">
                     238 delivered · 8 queued · 2 failed
                   </p>
                 </div>

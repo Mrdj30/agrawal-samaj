@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, MapPin } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronUp, Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import {
   SiteHeader,
   SiteFooter,
@@ -11,14 +11,40 @@ import {
   Textarea,
   Button,
 } from "@/components";
-import { SITE_META } from "@/data/dummy";
+import { DirectionsButton } from "@/components/ui/ActionButtons";
+import { COMMITTEE_MEMBERS, SITE_META } from "@/data/dummy";
 import { BottomNav } from "@/components/layout/BottomNav";
+
+const ENQUIRY_TYPES = [
+  "General enquiry",
+  "Membership request help",
+  "Event / hall booking",
+  "Blood SOS / urgent support",
+  "Business listing update",
+];
+
+const FAQS = [
+  {
+    q: "How do I get approved for the member portal?",
+    a: "Submit the Request membership form with your email OTP. After committee approval, sign in with your email and create your 4-digit PIN.",
+  },
+  {
+    q: "Who can see my family phone numbers?",
+    a: "Only designated family-head and business numbers are shown to approved members. Private member phone numbers stay hidden.",
+  },
+  {
+    q: "How do I update my family details?",
+    a: "Open My Family after signing in to add or edit members in your own family record.",
+  },
+];
 
 export default function ContactPage() {
   const [name, setName] = React.useState("");
   const [contact, setContact] = React.useState("");
+  const [enquiryType, setEnquiryType] = React.useState(ENQUIRY_TYPES[0]);
   const [message, setMessage] = React.useState("");
   const [submitted, setSubmitted] = React.useState(false);
+  const [openFaq, setOpenFaq] = React.useState<number | null>(0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,13 +72,20 @@ export default function ContactPage() {
           <Card className="p-6 sm:p-7 space-y-5">
             <h2 className="text-[20px] font-bold text-ink">Samaj office</h2>
 
-            <dl className="space-y-4 text-[14px]">
+            <dl className="space-y-3 text-[14px]">
+              <div className="flex items-start gap-2.5">
+                <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                <div>
+                  <dt className="font-semibold text-ink">Office hours (sample)</dt>
+                  <dd className="text-muted">Mon–Sat · 10:00 AM – 6:00 PM</dd>
+                </div>
+              </div>
               <div>
-                <dt className="font-semibold text-ink">Phone</dt>
+                <dt className="font-semibold text-ink">Phone (sample)</dt>
                 <dd className="mt-0.5 text-muted">{SITE_META.officePhone}</dd>
               </div>
               <div>
-                <dt className="font-semibold text-ink">Email</dt>
+                <dt className="font-semibold text-ink">Email (sample)</dt>
                 <dd className="mt-0.5 text-muted">{SITE_META.officeEmail}</dd>
               </div>
               <div>
@@ -62,6 +95,33 @@ export default function ContactPage() {
                 </dd>
               </div>
             </dl>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={`tel:${SITE_META.officePhone.replace(/\s+/g, "")}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] bg-primary px-3.5 text-[13px] font-semibold text-white hover:bg-dark-maroon transition-colors"
+              >
+                <Phone className="h-4 w-4" aria-hidden="true" />
+                Call
+              </a>
+              <a
+                href={`https://wa.me/${SITE_META.officePhone.replace(/\D/g, "")}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-tint transition-colors"
+              >
+                <MessageCircle className="h-4 w-4 text-success" aria-hidden="true" />
+                WhatsApp
+              </a>
+              <a
+                href={`mailto:${SITE_META.officeEmail}`}
+                className="inline-flex h-10 items-center gap-1.5 rounded-[10px] border border-border bg-surface px-3.5 text-[13px] font-semibold text-ink hover:bg-tint transition-colors"
+              >
+                <Mail className="h-4 w-4 text-primary" aria-hidden="true" />
+                Email
+              </a>
+              <DirectionsButton destination={SITE_META.address} label="Get directions" />
+            </div>
 
             {/* Illustrative vector map matching /design/01 Contact us */}
             <div className="overflow-hidden rounded-xl border border-border bg-[#F2EFEA]">
@@ -144,6 +204,26 @@ export default function ContactPage() {
                   onChange={(e) => setContact(e.target.value)}
                   required
                 />
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="enquiry-type"
+                    className="block text-[14px] font-medium text-ink"
+                  >
+                    Enquiry type
+                  </label>
+                  <select
+                    id="enquiry-type"
+                    value={enquiryType}
+                    onChange={(e) => setEnquiryType(e.target.value)}
+                    className="h-12 w-full rounded-[10px] border border-border bg-surface px-4 text-[15px] text-ink focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  >
+                    {ENQUIRY_TYPES.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <Textarea
                   label="Message"
                   placeholder="How can we help?"
@@ -159,6 +239,67 @@ export default function ContactPage() {
                 </div>
               </form>
             )}
+          </Card>
+        </div>
+
+        {/* Committee contacts (sample) & FAQ */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+          <Card className="p-6 space-y-4">
+            <div>
+              <h2 className="text-[18px] font-bold text-ink">
+                Committee contacts
+              </h2>
+              <p className="text-[13px] text-muted">Sample demo details</p>
+            </div>
+            <ul className="divide-y divide-border text-[14px]">
+              {COMMITTEE_MEMBERS.map((cm) => (
+                <li
+                  key={cm.id}
+                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                >
+                  <div>
+                    <p className="font-semibold text-ink">{cm.name}</p>
+                    <p className="text-[13px] text-muted">{cm.role}</p>
+                  </div>
+                  <a
+                    href={`tel:${SITE_META.officePhone.replace(/\s+/g, "")}`}
+                    className="text-[13px] font-semibold text-primary hover:underline"
+                  >
+                    Office desk
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card className="p-6 space-y-3">
+            <h2 className="text-[18px] font-bold text-ink">FAQ</h2>
+            <div className="divide-y divide-border">
+              {FAQS.map((item, idx) => {
+                const open = openFaq === idx;
+                return (
+                  <div key={item.q} className="py-3 first:pt-0 last:pb-0">
+                    <button
+                      type="button"
+                      onClick={() => setOpenFaq(open ? null : idx)}
+                      className="flex w-full items-center justify-between gap-3 text-left text-[14px] font-semibold text-ink cursor-pointer"
+                    >
+                      <span>{item.q}</span>
+                      {open ? (
+                        <ChevronUp className="h-4 w-4 shrink-0 text-primary" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4 shrink-0 text-muted" />
+                      )}
+                    </button>
+                    {open ? (
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                        {item.a}
+                      </p>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
           </Card>
         </div>
       </main>
