@@ -117,115 +117,129 @@ export default function AdminMoreScreen() {
               </Text>
             </View>
 
-            <Card style={{ padding: 0, overflow: "hidden" }}>
-              <Pressable
-                onPress={() => router.push("/admin/blood-sos")}
-                style={[styles.row, styles.rowBorder]}
-              >
-                <Ionicons name="water-outline" size={20} color={colors.primary} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle}>Blood SOS</Text>
-                  <Text style={styles.meta}>
-                    Pending, active, fulfilled & rejected requests
-                  </Text>
-                </View>
-                {pendingSosCount > 0 ? (
-                  <Badge label={String(pendingSosCount)} variant="saffron" />
-                ) : null}
-                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-              </Pressable>
-              <Pressable
-                onPress={() => router.push("/admin/business")}
-                style={[styles.row, styles.rowBorder]}
-              >
-                <Ionicons name="storefront-outline" size={20} color={colors.primary} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.rowTitle}>Business</Text>
-                  <Text style={styles.meta}>
-                    Pending, approved & rejected listings
-                  </Text>
-                </View>
-                {pendingBusinessCount > 0 ? (
-                  <Badge label={String(pendingBusinessCount)} variant="saffron" />
-                ) : null}
-                <Ionicons name="chevron-forward" size={18} color={colors.muted} />
-              </Pressable>
+            <View style={styles.grid}>
               {[
                 {
-                  key: "content" as const,
+                  key: "blood-sos",
+                  label: "Blood SOS",
+                  sub: "Pending & active",
+                  icon: "water-outline" as const,
+                  badge: pendingSosCount > 0 ? String(pendingSosCount) : "",
+                  badgeVariant: "saffron" as const,
+                  onPress: () => router.push("/admin/blood-sos"),
+                },
+                {
+                  key: "business",
+                  label: "Business",
+                  sub: "Listings & approvals",
+                  icon: "storefront-outline" as const,
+                  badge: pendingBusinessCount > 0 ? String(pendingBusinessCount) : "",
+                  badgeVariant: "saffron" as const,
+                  onPress: () => router.push("/admin/business"),
+                },
+                {
+                  key: "content",
                   label: "Content",
-                  sub: "Events, Shok Sandesh, announcements",
+                  sub: "Events & Shok Sandesh",
                   icon: "document-text-outline" as const,
+                  badge: "",
+                  badgeVariant: "primary" as const,
+                  onPress: () => setSection("content"),
                 },
                 {
-                  key: "profile" as const,
+                  key: "profile",
                   label: "Admin profile",
-                  sub: "Name, email and role",
+                  sub: "Name, email & role",
                   icon: "person-circle-outline" as const,
+                  badge: "",
+                  badgeVariant: "primary" as const,
+                  onPress: () => setSection("profile"),
                 },
                 {
-                  key: "security" as const,
+                  key: "security",
                   label: "Account & security",
-                  sub: "Lock app, PIN & trusted device",
+                  sub: "PIN & lock settings",
                   icon: "key-outline" as const,
+                  badge: "",
+                  badgeVariant: "primary" as const,
+                  onPress: () => setSection("security"),
                 },
-              ].map((item, idx, arr) => (
+                {
+                  key: "logout",
+                  label: "Log out",
+                  sub: "End admin session",
+                  icon: "log-out-outline" as const,
+                  badge: "",
+                  badgeVariant: "danger" as const,
+                  danger: true,
+                  onPress: () => setConfirmLogout(true),
+                },
+              ].map((item) => (
                 <Pressable
                   key={item.key}
-                  onPress={() => setSection(item.key)}
-                  style={[styles.row, idx < arr.length - 1 && styles.rowBorder]}
+                  onPress={item.onPress}
+                  style={styles.tileWrap}
                 >
-                  <Ionicons name={item.icon} size={20} color={colors.primary} />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={styles.rowTitle}>{item.label}</Text>
-                    <Text style={styles.meta}>{item.sub}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color={colors.muted} />
+                  <Card style={styles.tile}>
+                    <View style={styles.tileTop}>
+                      <View
+                        style={[
+                          styles.iconBox,
+                          item.danger && { backgroundColor: colors.dangerTint },
+                        ]}
+                      >
+                        <Ionicons
+                          name={item.icon}
+                          size={20}
+                          color={item.danger ? colors.danger : colors.primary}
+                        />
+                      </View>
+                      {item.badge ? (
+                        <Badge label={item.badge} variant={item.badgeVariant} />
+                      ) : null}
+                    </View>
+                    <View style={{ gap: 2 }}>
+                      <Text
+                        style={[
+                          styles.rowTitle,
+                          item.danger && { color: colors.danger },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.label}
+                      </Text>
+                      <Text style={styles.tileSub} numberOfLines={2}>
+                        {item.sub}
+                      </Text>
+                    </View>
+                  </Card>
                 </Pressable>
               ))}
-            </Card>
+            </View>
 
-            <Card style={{ padding: 16, gap: 10 }}>
-              {confirmLogout ? (
-                <>
-                  <Text style={styles.rowTitle}>
-                    Log out of the admin portal?
-                  </Text>
-                  <View style={{ flexDirection: "row", gap: 10 }}>
-                    <Button
-                      label="Log out"
-                      style={{ flex: 1, backgroundColor: colors.danger }}
-                      onPress={async () => {
-                        await forgotPinAndReset();
-                        router.replace("/(auth)/login");
-                      }}
-                    />
-                    <Button
-                      label="Cancel"
-                      variant="outline"
-                      style={{ flex: 1 }}
-                      onPress={() => setConfirmLogout(false)}
-                    />
-                  </View>
-                </>
-              ) : (
-                <Pressable
-                  onPress={() => setConfirmLogout(true)}
-                  style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 40 }}
-                >
-                  <Ionicons name="log-out-outline" size={20} color={colors.danger} />
-                  <Text
-                    style={{
-                      fontFamily: fonts.semibold,
-                      fontSize: 15,
-                      color: colors.danger,
+            {confirmLogout ? (
+              <Card style={{ padding: 16, gap: 10 }}>
+                <Text style={styles.rowTitle}>
+                  Log out of the admin portal?
+                </Text>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <Button
+                    label="Log out"
+                    style={{ flex: 1, backgroundColor: colors.danger }}
+                    onPress={async () => {
+                      await forgotPinAndReset();
+                      router.replace("/(auth)/login");
                     }}
-                  >
-                    Log out
-                  </Text>
-                </Pressable>
-              )}
-            </Card>
+                  />
+                  <Button
+                    label="Cancel"
+                    variant="outline"
+                    style={{ flex: 1 }}
+                    onPress={() => setConfirmLogout(false)}
+                  />
+                </View>
+              </Card>
+            ) : null}
           </>
         )}
       </ScrollView>
@@ -238,9 +252,41 @@ const styles = StyleSheet.create({
   content: { backgroundColor: colors.canvas, padding: 16, gap: 14, flexGrow: 1, paddingBottom: 32 },
   backRow: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 40 },
   backText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primary },
-  title: { fontFamily: fonts.bold, fontSize: 26, color: colors.ink },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, padding: 16 },
-  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  title: { fontFamily: fonts.bold, fontSize: 24, color: colors.ink },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: 12,
+  },
+  tileWrap: {
+    width: "48.2%",
+  },
+  tile: {
+    padding: 14,
+    gap: 12,
+    minHeight: 118,
+    justifyContent: "space-between",
+  },
+  tileTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  iconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: colors.tint,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  tileSub: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.muted,
+  },
   rowTitle: { fontFamily: fonts.semibold, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   listDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 10, gap: 2 },
