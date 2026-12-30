@@ -238,34 +238,41 @@ export default function DirectoryTab() {
           })}
         </ScrollView>
 
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
+        <Pressable
+          onPress={() => router.push("/(tabs)/sos")}
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            borderRadius: radius.control,
+            borderWidth: 1,
+            borderColor: "#EBD5DC",
+            backgroundColor: colors.tint,
+          }}
         >
-          <Pressable
-            onPress={() => setBlood("")}
-            style={[styles.chip, !blood && styles.chipActive]}
-          >
-            <Text style={[styles.chipText, !blood && styles.chipTextActive]}>
-              All blood
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+            <Ionicons name="water" size={18} color={colors.primary} />
+            <Text
+              style={{
+                fontFamily: fonts.semibold,
+                fontSize: 13,
+                color: colors.ink,
+                flex: 1,
+              }}
+            >
+              Looking for matching blood? Search in Blood SOS
             </Text>
-          </Pressable>
-          {BLOOD_GROUP_OPTIONS.slice(0, 6).map((b) => {
-            const active = blood === b;
-            return (
-              <Pressable
-                key={b}
-                onPress={() => setBlood(active ? "" : b)}
-                style={[styles.chip, active && styles.chipActive]}
-              >
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {b}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+          </View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.primary }}>
+              Blood SOS
+            </Text>
+            <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+          </View>
+        </Pressable>
 
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Text style={styles.countText}>Show:</Text>

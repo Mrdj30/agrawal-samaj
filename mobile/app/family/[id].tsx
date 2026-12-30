@@ -58,15 +58,29 @@ export default function FamilyDetailScreen() {
           description={`${family.headName} · ${family.designatedContact} (visible to approved members). All other members' numbers stay private.`}
         />
 
-        <Button
-          label={`Call family head (${family.designatedContact})`}
-          onPress={() =>
-            Linking.openURL(
-              `tel:${family.designatedContact.replace(/\s+/g, "")}`
-            )
-          }
-          fullWidth
-        />
+        <View style={{ flexDirection: "row", gap: 10 }}>
+          <Button
+            label="Call family head"
+            onPress={() =>
+              Linking.openURL(
+                `tel:${family.designatedContact.replace(/\s+/g, "")}`
+              )
+            }
+            style={{ flex: 1 }}
+          />
+          <Button
+            label="Message head"
+            variant="outline"
+            onPress={() => {
+              const digits = family.designatedContact.replace(/\D/g, "");
+              const waNum = digits.length === 10 ? `91${digits}` : digits;
+              Linking.openURL(`https://wa.me/${waNum}`).catch(() =>
+                Linking.openURL(`sms:${digits}`)
+              );
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
 
         <Text style={styles.sectionTitle}>Family members</Text>
         <View style={{ gap: 10 }}>
