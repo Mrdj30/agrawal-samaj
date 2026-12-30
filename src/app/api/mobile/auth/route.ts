@@ -1,10 +1,10 @@
-import crypto from "crypto";
 import { NextResponse } from "next/server";
 import {
   DUMMY_OTP_CODE,
   getAccountPin,
   isDemoOtpAllowed,
 } from "@/lib/auth/pinStore";
+import { issueMobileToken } from "@/lib/auth/requestUser";
 import {
   findAccountOnServer,
   getApplicationByEmailOnServer,
@@ -128,7 +128,12 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = crypto.randomBytes(32).toString("hex");
+    const token = issueMobileToken({
+      email: account.email,
+      memberCode: account.memberCode,
+      name: account.name,
+      role: account.role,
+    });
     getTokenMap().set(token, {
       email: account.email,
       memberCode: account.memberCode,

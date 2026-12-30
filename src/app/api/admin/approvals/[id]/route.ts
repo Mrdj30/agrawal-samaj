@@ -1,19 +1,20 @@
 import { NextResponse } from "next/server";
-import { requireServerAdmin } from "@/lib/auth/serverAuth";
+import { getAuthenticatedUser } from "@/lib/auth/requestUser";
 import { findApprovalDetailById } from "@/lib/data/approvalDetails";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Server-protected approval submission detail endpoint.
+ * Supports both website httpOnly cookie AND mobile Bearer token.
  * Only approved admins with approval permission can receive applicant details.
  */
 export async function GET(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await requireServerAdmin();
-  if (!session) {
+  const user = await getAuthenticatedUser(request);
+  if (!user || user.role !== "admin") {
     return NextResponse.json(
       { ok: false, error: "Admin permission required to view applicant details." },
       { status: 403 }

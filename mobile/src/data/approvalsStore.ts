@@ -78,51 +78,103 @@ async function saveDecisions(decisions: Record<string, "approved" | "rejected">)
 async function initializeAndRefresh(): Promise<void> {
   if (!state.initialized) {
     state.decisions = await loadSavedDecisions();
-    state.items = state.items.map((item) =>
-      state.decisions[item.id] ? { ...item, status: state.decisions[item.id] } : item
-    );
     state.initialized = true;
-    emit();
   }
 
   state.loading = true;
   emit();
 
-  const res = await apiRequest<{
-    ok?: boolean;
-    totalFamilies?: number;
-    totalMembers?: number;
-    pendingCount?: number;
-    pendingApplications?: Array<{
-      id: string;
-      fullName: string;
-      referenceCode: string;
-      city: string;
-      gotra: string;
-      status: "pending" | "approved" | "rejected";
-    }>;
-  }>("/api/admin/summary");
+  const [res, sosRes, bizRes] = await Promise.all([
+    apiRequest<{
+      ok?: boolean;
+      totalFamilies?: number;
+      totalMembers?: number;
+      pendingCount?: number;
+      pendingApplications?: Array<{
+        id: string;
+        fullName: string;
+        referenceCode: string;
+        city: string;
+        gotra: string;
+        status: "pending" | "approved" | "rejected";
+      }>;
+    }>("/api/admin/summary"),
+    apiRequest<{
+      ok?: boolean;
+      requests?: Array<{
+        id: string;
+        sosCode: string;
+        bloodGroup: string;
+        unitsNeeded: number;
+        hospital: string;
+        city: string;
+        status: string;
+      }>;
+    }>("/api/admin/blood-sos?status=pending"),
+    apiRequest<{
+      ok?: boolean;
+      businesses?: Array<{
+        id: string;
+        name: string;
+        category: string;
+        city: string;
+        status: string;
+      }>;
+    }>("/api/admin/businesses?status=pending"),
+  ]);
 
   state.loading = false;
   if (res.ok && res.data) {
-    if (typeof res.data.totalFamilies === "number") state.totalFamilies = res.data.totalFamilies;
-    if (typeof res.data.totalMembers === "number") state.totalMembers = res.data.totalMembers;
-    if (Array.isArray(res.data.pendingApplications) && res.data.pendingApplications.length > 0) {
-      const serverIds = new Set(res.data.pendingApplications.map((a) => a.id));
-      const serverItems: MobileApprovalItem[] = res.data.pendingApplications.map((a) => ({
-        id: a.id,
-        type: "Membership",
-        title: a.fullName,
-        ref: a.referenceCode,
-        detail: `${a.city} · ${a.gotra} gotra`,
-        status: state.decisions[a.id] ?? "pending",
+    if (typeof res.data.totalFamilies === "number") {
+      state.totalFamilies = res.data.totalFamilies;
+    }
+    if (typeof res.data.totalMembers === "number") {
+      state.totalMembers = res.data.totalMembers;
+    }
+
+    const membershipItems: MobileApprovalItem[] = (
+      res.data.pendingApplications ?? []
+    ).map((a) => ({
+      id: a.id,
+      type: "Membership",
+      title: a.fullName,
+      ref: a.referenceCode,
+      detail: `${a.city} · ${a.gotra} gotra`,
+      status: "pending",
+    }));
+
+    const sosItems: MobileApprovalItem[] = (sosRes.data?.requests ?? [])
+      .filter((r) => r.status === "pending")
+      .map((r) => ({
+        id: r.id,
+        type: "Blood SOS",
+        title: `${r.bloodGroup} · ${r.hospital}`,
+        ref: r.sosCode,
+        detail: `${r.unitsNeeded} units · ${r.city}`,
+        status: "pending",
       }));
-      const extraLocal = state.items.filter((it) => !serverIds.has(it.id) && it.type !== "Membership");
-      state.items = [...serverItems, ...extraLocal];
-    }
-    if (typeof res.data.pendingCount === "number") {
-      state.serverPendingCount = res.data.pendingCount;
-    }
+
+    const bizItems: MobileApprovalItem[] = (bizRes.data?.businesses ?? [])
+      .filter((b) => b.status === "pending")
+      .map((b) => ({
+        id: b.id,
+        type: "Business",
+        title: b.name,
+        ref: b.category,
+        detail: b.city,
+        status: "pending",
+      }));
+
+    // Replace completely with authoritative server records (no stale dummy items!)
+    state.items = [...membershipItems, ...sosItems, ...bizItems];
+    state.serverPendingCount =
+      typeof res.data.pendingCount === "number"
+        ? res.data.pendingCount
+        : state.items.length;
+  } else {
+    state.items = state.items.map((item) =>
+      state.decisions[item.id] ? { ...item, status: state.decisions[item.id] } : item
+    );
   }
   emit();
 }
@@ -131,22 +183,53 @@ export async function decideApprovalItem(
   id: string,
   decision: "approved" | "rejected"
 ): Promise<void> {
+  const item = state.items.find((it) => it.id === id);
   state.decisions = { ...state.decisions, [id]: decision };
-  state.items = state.items.map((it) => (it.id === id ? { ...it, status: decision } : it));
+  state.items = state.items.map((it) =>
+    it.id === id ? { ...it, status: decision } : it
+  );
   if (state.serverPendingCount !== null && state.serverPendingCount > 0) {
     state.serverPendingCount = Math.max(0, state.serverPendingCount - 1);
   }
   emit();
   await saveDecisions(state.decisions);
 
-  // Sync decision to website server API if it is a membership application (non-blocking)
-  void apiRequest(`/api/admin/approvals/${encodeURIComponent(id)}/decide`, {
-    method: "POST",
-    body: {
-      decision: decision === "approved" ? "approve" : "reject",
-      reason: decision === "rejected" ? "Rejected from mobile admin panel." : undefined,
-    },
-  });
+  if (item?.type === "Blood SOS") {
+    await apiRequest("/api/admin/blood-sos", {
+      method: "POST",
+      body: {
+        id,
+        action: decision === "approved" ? "approve" : "reject",
+        reason:
+          decision === "rejected"
+            ? "Rejected from mobile admin panel."
+            : undefined,
+      },
+    });
+  } else if (item?.type === "Business") {
+    await apiRequest("/api/admin/businesses", {
+      method: "POST",
+      body: {
+        id,
+        action: decision === "approved" ? "approve" : "reject",
+        reason:
+          decision === "rejected"
+            ? "Rejected from mobile admin panel."
+            : undefined,
+      },
+    });
+  } else {
+    await apiRequest(`/api/admin/approvals/${encodeURIComponent(id)}/decide`, {
+      method: "POST",
+      body: {
+        action: decision === "approved" ? "approve" : "reject",
+        reason:
+          decision === "rejected"
+            ? "Rejected from mobile admin panel."
+            : undefined,
+      },
+    });
+  }
 }
 
 export function useApprovalsStore() {
@@ -172,7 +255,7 @@ export function useApprovalsStore() {
   return {
     allItems: state.items,
     pendingItems,
-    pendingCount: pendingItems.length,
+    pendingCount: state.serverPendingCount ?? pendingItems.length,
     totalFamilies: state.totalFamilies,
     totalMembers: state.totalMembers,
     loading: state.loading,

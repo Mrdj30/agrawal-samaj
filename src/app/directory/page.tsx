@@ -49,6 +49,18 @@ export default function DirectoryPage() {
   const [totalFamilies, setTotalFamilies] = React.useState(0);
   const [dbTotalFamilies, setDbTotalFamilies] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
+  const cacheRef = React.useRef<
+    Map<
+      string,
+      {
+        ts: number;
+        families: DirectoryFamilyItem[];
+        totalFamilies: number;
+        dbTotalFamilies: number;
+        surnameOptions?: string[];
+      }
+    >
+  >(new Map());
 
   const hasActiveFilter = Boolean(
     query.trim() || gotraFilter || surnameFilter || bloodFilter
@@ -57,22 +69,32 @@ export default function DirectoryPage() {
   const effectiveLimit = isExpanded ? pageSize : PREVIEW_COUNT;
   const effectivePage = isExpanded ? page : 1;
 
-  // Fetch only the current page (6 preview or 20 paginated) with server-side search/filters
+  // Fetch only the current page (6 preview or 10/20/50 paginated) with server-side search/filters + 60s cache
   React.useEffect(() => {
     const controller = new AbortController();
+    const params = new URLSearchParams({
+      page: String(effectivePage),
+      limit: String(effectiveLimit),
+    });
+    if (query.trim()) params.set("q", query.trim());
+    if (gotraFilter) params.set("gotra", gotraFilter);
+    if (surnameFilter) params.set("surname", surnameFilter);
+    if (bloodFilter) params.set("blood", bloodFilter);
+    const cacheKey = params.toString();
+
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached && Date.now() - cached.ts < 60_000) {
+      setFamiliesList(cached.families);
+      setTotalFamilies(cached.totalFamilies);
+      setDbTotalFamilies(cached.dbTotalFamilies);
+      if (cached.surnameOptions?.length) setSurnameOptions(cached.surnameOptions);
+      setLoading(false);
+      return;
+    }
+
     const timer = setTimeout(() => {
       setLoading(true);
-      const params = new URLSearchParams({
-        page: String(effectivePage),
-        limit: String(effectiveLimit),
-      });
-      if (query.trim()) params.set("q", query.trim());
-      if (gotraFilter) params.set("gotra", gotraFilter);
-      if (surnameFilter) params.set("surname", surnameFilter);
-      if (bloodFilter) params.set("blood", bloodFilter);
-
-      fetch(`/api/data/members?${params.toString()}`, {
-        cache: "no-store",
+      fetch(`/api/data/members?${cacheKey}`, {
         signal: controller.signal,
       })
         .then((r) => (r.ok ? r.json() : null))
@@ -87,9 +109,18 @@ export default function DirectoryPage() {
             } | null
           ) => {
             if (data?.ok && Array.isArray(data.families)) {
+              const total = data.totalFamilies ?? data.families.length;
+              const dbTotal = data.dbTotalFamilies ?? data.families.length;
+              cacheRef.current.set(cacheKey, {
+                ts: Date.now(),
+                families: data.families,
+                totalFamilies: total,
+                dbTotalFamilies: dbTotal,
+                surnameOptions: data.surnameOptions,
+              });
               setFamiliesList(data.families);
-              setTotalFamilies(data.totalFamilies ?? data.families.length);
-              setDbTotalFamilies(data.dbTotalFamilies ?? data.families.length);
+              setTotalFamilies(total);
+              setDbTotalFamilies(dbTotal);
               if (Array.isArray(data.surnameOptions) && data.surnameOptions.length > 0) {
                 setSurnameOptions(data.surnameOptions);
               }

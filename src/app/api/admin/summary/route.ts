@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
-import { requireServerAdmin } from "@/lib/auth/serverAuth";
+import { getAuthenticatedUser } from "@/lib/auth/requestUser";
 import { readDatabase } from "@/lib/server/db";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Single authoritative source for admin counts & pending approvals queue.
+ * Supports both website httpOnly cookie AND mobile Bearer token.
  * Reads directly from /data/samaj-db.json so sidebar badge, filter counts,
- * dashboard KPI, and /admin/approvals list ALWAYS match exactly.
+ * dashboard KPI, /admin/approvals list, and mobile app ALWAYS match exactly.
  */
-export async function GET() {
-  const admin = await requireServerAdmin();
-  if (!admin) {
+export async function GET(request: Request) {
+  const user = await getAuthenticatedUser(request);
+  if (!user || user.role !== "admin") {
     return NextResponse.json(
       { ok: false, error: "Admin permission required." },
       { status: 403 }

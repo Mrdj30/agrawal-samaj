@@ -1,23 +1,27 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "@/lib/auth/serverAuth";
+import { getAuthenticatedUser } from "@/lib/auth/requestUser";
 import { readDatabase } from "@/lib/server/db";
 
 export const dynamic = "force-dynamic";
 
+let cachedSurnameKey = "";
+let cachedSurnameOptions: string[] = [];
+
 /**
  * Server-paginated, server-filtered directory & member endpoint.
+ * Supports both website httpOnly cookie AND mobile Bearer token.
  * Never sends the whole database to the browser.
  * Query params:
  *   - page (default 1)
- *   - limit (default 20, max 50)
+ *   - limit (default 10, max 50)
  *   - q (search string)
  *   - gotra
+ *   - surname
  *   - blood
- *   - full=1 (opt-in legacy limit=50 for small internal views)
  */
 export async function GET(request: Request) {
-  const session = await getServerSession();
-  if (!session || session.user.status !== "approved") {
+  const user = await getAuthenticatedUser(request);
+  if (!user || user.status !== "approved") {
     return NextResponse.json(
       { ok: false, error: "Authentication required." },
       { status: 401 }
@@ -26,7 +30,7 @@ export async function GET(request: Request) {
 
   const { searchParams } = new URL(request.url);
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
-  const rawLimit = Number(searchParams.get("limit") ?? "20") || 20;
+  const rawLimit = Number(searchParams.get("limit") ?? "10") || 10;
   const limit = Math.min(50, Math.max(1, rawLimit));
   const q = (searchParams.get("q") ?? "").trim().toLowerCase();
   const gotra = (searchParams.get("gotra") ?? "").trim();
@@ -35,11 +39,16 @@ export async function GET(request: Request) {
   const status = (searchParams.get("status") ?? "").trim();
 
   const db = readDatabase();
-  const isAdmin = session.user.role === "admin";
+  const isAdmin = user.role === "admin";
 
-  const surnameOptions = Array.from(
-    new Set(db.families.map((f) => f.familyName.replace(" family", "")))
-  ).sort();
+  const surnameKey = `${db.updatedAt}:${db.families.length}`;
+  if (surnameKey !== cachedSurnameKey) {
+    cachedSurnameOptions = Array.from(
+      new Set(db.families.map((f) => f.familyName.replace(" family", "")))
+    ).sort();
+    cachedSurnameKey = surnameKey;
+  }
+  const surnameOptions = cachedSurnameOptions;
 
   const filteredFamilies = db.families.filter((f) => {
     const matchQ =
@@ -107,16 +116,23 @@ export async function GET(request: Request) {
     email: isAdmin ? m.email : undefined,
   }));
 
-  return NextResponse.json({
-    ok: true,
-    page,
-    limit,
-    families,
-    members,
-    surnameOptions,
-    totalFamilies: filteredFamilies.length,
-    totalMembers: filteredMembers.length,
-    dbTotalFamilies: db.families.length,
-    dbTotalMembers: db.members.length,
-  });
+  return NextResponse.json(
+    {
+      ok: true,
+      page,
+      limit,
+      families,
+      members,
+      surnameOptions,
+      totalFamilies: filteredFamilies.length,
+      totalMembers: filteredMembers.length,
+      dbTotalFamilies: db.families.length,
+      dbTotalMembers: db.members.length,
+    },
+    {
+      headers: {
+        "Cache-Control": "private, max-age=15, stale-while-revalidate=30",
+      },
+    }
+  );
 }

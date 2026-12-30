@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { requireServerAdmin } from "@/lib/auth/serverAuth";
+import { getAuthenticatedUser } from "@/lib/auth/requestUser";
 import {
   approveApplicationOnServer,
   rejectApplicationOnServer,
@@ -11,8 +11,8 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const admin = await requireServerAdmin();
-  if (!admin) {
+  const user = await getAuthenticatedUser(request);
+  if (!user || user.role !== "admin") {
     return NextResponse.json(
       { ok: false, error: "Admin permission required." },
       { status: 403 }

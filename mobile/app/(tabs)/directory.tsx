@@ -41,9 +41,19 @@ export default function DirectoryTab() {
   const [totalFamilies, setTotalFamilies] = useState(0);
   const [dbTotalFamilies, setDbTotalFamilies] = useState(0);
   const [loading, setLoading] = useState(true);
+  const cacheRef = useRef<
+    Map<
+      string,
+      {
+        ts: number;
+        families: DirectoryFamilyItem[];
+        totalFamilies: number;
+        dbTotalFamilies: number;
+      }
+    >
+  >(new Map());
 
   const loadFamilies = useCallback(async () => {
-    setLoading(true);
     const params = new URLSearchParams({
       page: String(page),
       limit: String(pageSize),
@@ -51,19 +61,39 @@ export default function DirectoryTab() {
     if (query.trim()) params.set("q", query.trim());
     if (gotra) params.set("gotra", gotra);
     if (blood) params.set("blood", blood);
+    const cacheKey = params.toString();
 
+    const cached = cacheRef.current.get(cacheKey);
+    if (cached && Date.now() - cached.ts < 60_000) {
+      setFamilies(cached.families);
+      setTotalFamilies(cached.totalFamilies);
+      setDbTotalFamilies(cached.dbTotalFamilies);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
     const res = await apiRequest<{
       ok?: boolean;
       families?: DirectoryFamilyItem[];
       totalFamilies?: number;
       dbTotalFamilies?: number;
-    }>(`/api/data/members?${params.toString()}`);
+    }>(`/api/data/members?${cacheKey}`);
 
     setLoading(false);
-    if (res.ok && res.data && Array.isArray(res.data.families) && res.data.families.length > 0) {
+    // Trust the server whenever it responds OK (even if 0 families match the search).
+    if (res.ok && res.data && Array.isArray(res.data.families)) {
+      const total = res.data.totalFamilies ?? res.data.families.length;
+      const dbTotal = res.data.dbTotalFamilies ?? res.data.families.length;
+      cacheRef.current.set(cacheKey, {
+        ts: Date.now(),
+        families: res.data.families,
+        totalFamilies: total,
+        dbTotalFamilies: dbTotal,
+      });
       setFamilies(res.data.families);
-      setTotalFamilies(res.data.totalFamilies ?? res.data.families.length);
-      setDbTotalFamilies(res.data.dbTotalFamilies ?? res.data.families.length);
+      setTotalFamilies(total);
+      setDbTotalFamilies(dbTotal);
       return;
     }
 
