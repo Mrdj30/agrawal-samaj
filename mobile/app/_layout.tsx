@@ -44,7 +44,7 @@ function AuthGateNavigator() {
 
     if (!isUnlocked && !inAuthGroup) {
       lockSession(pathnameRef.current);
-      router.replace("/(auth)/login");
+      router.replace(trustedAccount ? "/(auth)/login" : "/(auth)/home");
       return;
     }
 

@@ -1,9 +1,31 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, Loader2, MapPin, X } from "lucide-react";
 import type { CommunityEvent } from "@/types/community";
 import { DirectionsButton } from "@/components/ui/ActionButtons";
+
+const EVENT_DESCRIPTIONS: Record<string, string> = {
+  "ev-1": "Join Samaj families across Akola to welcome the new year with blessings, cultural programmes and community lunch.",
+  "ev-2": "Volunteer drive and community welfare activities organised by Samaj youth and trust members at Samaj Bhavan.",
+  "ev-3": "An informal morning gathering for families to connect, share updates and enjoy refreshments together.",
+  "ev-4": "Annual meeting of the trust committee and members covering hall development, accounts and upcoming programmes.",
+  "ev-5": "Free preventive health screening camp with experienced local doctors for all age groups.",
+  "ev-6": "Interactive mentoring session for students and young professionals on higher studies and career paths.",
+  "ev-7": "An evening of music, performances and celebrations led by the Akola Agrawal Mahila Mandal.",
+  "ev-8": "Community blood donation camp organised in collaboration with local Akola hospitals and blood banks.",
+  "ev-9": "Felicitation and fellowship meet celebrating the contributions of our respected senior members.",
+  "ev-10": "Festive Holi gathering with traditional colours, sweets and music for the whole family.",
+};
+
+function getEventDescription(ev: CommunityEvent): string {
+  return (
+    ev.description ||
+    EVENT_DESCRIPTIONS[ev.id] ||
+    "Community gathering organised by Akola Agrawal Samaj at Samaj Bhavan."
+  );
+}
 
 const MONTH_NAMES = [
   "January",
@@ -91,8 +113,10 @@ function downloadEventIcs(ev: CommunityEvent) {
 
 export function UpcomingEventsSection({
   events,
+  isApproved = false,
 }: {
   events: CommunityEvent[];
+  isApproved?: boolean;
 }) {
   const [selectedId, setSelectedId] = React.useState(events[0]?.id ?? "");
   const [calYear, setCalYear] = React.useState(2027);
@@ -103,6 +127,7 @@ export function UpcomingEventsSection({
   const [rsvpError, setRsvpError] = React.useState("");
 
   React.useEffect(() => {
+    if (!isApproved) return;
     fetch("/api/events/rsvp", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { ok?: boolean; myRsvps?: Record<string, "going" | "not_going"> } | null) => {
@@ -111,7 +136,7 @@ export function UpcomingEventsSection({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isApproved]);
 
   const submitRsvp = async (eventId: string, status: "going" | "not_going") => {
     setRsvpLoading(status);
@@ -223,6 +248,9 @@ export function UpcomingEventsSection({
               <h3 className="text-[22px] font-semibold leading-[1.2] text-white">
                 {featured.title}
               </h3>
+              <p className="text-[14px] leading-[1.55] text-white/90">
+                {getEventDescription(featured)}
+              </p>
               <p className="flex items-center gap-2 text-[14px] font-normal text-white/85">
                 <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
                 {formatEventDate(featured)} · {featured.time}
@@ -234,43 +262,55 @@ export function UpcomingEventsSection({
             </div>
 
             <div className="pt-1 space-y-3">
-              {/* RSVP Going / Not going */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  disabled={rsvpLoading !== null}
-                  onClick={() => submitRsvp(featured.id, "going")}
-                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                    rsvps[featured.id] === "going"
-                      ? "bg-success text-white"
-                      : "border border-white/30 bg-white/10 text-white hover:bg-white/20"
-                  }`}
-                >
-                  {rsvpLoading === "going" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Check className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  Going
-                </button>
-                <button
-                  type="button"
-                  disabled={rsvpLoading !== null}
-                  onClick={() => submitRsvp(featured.id, "not_going")}
-                  className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-                    rsvps[featured.id] === "not_going"
-                      ? "bg-saffron text-white"
-                      : "border border-white/30 bg-white/10 text-white hover:bg-white/20"
-                  }`}
-                >
-                  {rsvpLoading === "not_going" ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <X className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  Not going
-                </button>
-              </div>
+              {/* RSVP Going / Not going (members) or Sign in to RSVP (guests) */}
+              {isApproved ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={rsvpLoading !== null}
+                    onClick={() => submitRsvp(featured.id, "going")}
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      rsvps[featured.id] === "going"
+                        ? "bg-success text-white"
+                        : "border border-white/30 bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {rsvpLoading === "going" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    Going
+                  </button>
+                  <button
+                    type="button"
+                    disabled={rsvpLoading !== null}
+                    onClick={() => submitRsvp(featured.id, "not_going")}
+                    className={`inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors cursor-pointer active:scale-[0.98] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                      rsvps[featured.id] === "not_going"
+                        ? "bg-saffron text-white"
+                        : "border border-white/30 bg-white/10 text-white hover:bg-white/20"
+                    }`}
+                  >
+                    {rsvpLoading === "not_going" ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    Not going
+                  </button>
+                </div>
+              ) : (
+                <p className="text-[13px] text-white/80">
+                  <Link
+                    href="/auth"
+                    className="font-semibold text-white underline underline-offset-4 decoration-white/50 hover:decoration-white"
+                  >
+                    Sign in
+                  </Link>{" "}
+                  to RSVP for this event.
+                </p>
+              )}
               {rsvpFeedback ? (
                 <p className="text-[13px] font-medium text-white/95" role="status">
                   {rsvpFeedback}
@@ -401,6 +441,9 @@ export function UpcomingEventsSection({
                 </h3>
                 <p className="text-[14px] font-normal text-muted">
                   {formatEventDate(ev)} · {ev.time} · {ev.venue}
+                </p>
+                <p className="text-[13px] text-ink/75 line-clamp-2">
+                  {getEventDescription(ev)}
                 </p>
               </div>
             </button>

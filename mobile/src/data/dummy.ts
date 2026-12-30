@@ -100,6 +100,47 @@ export const LATEST_SHOK_SANDESH = {
   body: "The Samaj extends its condolences to the Bansal family. · 27 Dec 2026",
 };
 
+export const IMPORTANT_ANNOUNCEMENTS = [
+  {
+    id: "post-ann-1",
+    title: "Annual general meeting schedule",
+    description:
+      "All approved Samaj families are invited to attend the annual general meeting at Samaj Bhavan. Agenda includes community hall renovation and scholarship updates.",
+    date: "2027-01-17",
+    time: "10:30 AM",
+    venue: "Samaj Bhavan, Akola",
+  },
+];
+
+export const EVENT_DESCRIPTIONS: Record<string, string> = {
+  "ev-1":
+    "Join Samaj families across Akola to welcome the new year with blessings, cultural programmes and community lunch.",
+  "ev-2":
+    "Volunteer drive and community welfare activities organised by Samaj youth and trust members at Samaj Bhavan.",
+  "ev-3":
+    "An informal morning gathering for families to connect, share updates and enjoy refreshments together.",
+  "ev-4":
+    "Annual meeting of the trust committee and members covering hall development, accounts and upcoming programmes.",
+  "ev-5":
+    "Free preventive health screening camp with experienced local doctors for all age groups.",
+  "ev-6":
+    "Interactive mentoring session for students and young professionals on higher studies and career paths.",
+  "ev-7":
+    "An evening of music, performances and celebrations led by the Akola Agrawal Mahila Mandal.",
+  "ev-8":
+    "Community blood donation camp organised in collaboration with local Akola hospitals and blood banks.",
+  "ev-9":
+    "Felicitation and fellowship meet celebrating the contributions of our respected senior members.",
+  "ev-10":
+    "Festive Holi gathering with traditional colours, sweets and music for the whole family.",
+};
+
+export const COMMITTEE_PORTRAITS: Record<string, number> = {
+  "cm-1": require("../../assets/images/committee-rajesh.jpg"),
+  "cm-2": require("../../assets/images/committee-meena.jpg"),
+  "cm-3": require("../../assets/images/committee-sanjay.jpg"),
+};
+
 export const TODAY_CELEBRATIONS_HIGHLIGHT = [
   "Birthday · Kavita Goyal",
   "Anniversary · Nisha & Amit Agrawal",

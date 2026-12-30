@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -16,6 +17,9 @@ import { DirectionsButton } from "@/components/ActionButtons";
 import { apiRequest } from "@/lib/api";
 import {
   COMMITTEE_MEMBERS,
+  COMMITTEE_PORTRAITS,
+  EVENT_DESCRIPTIONS,
+  IMPORTANT_ANNOUNCEMENTS,
   LATEST_SHOK_SANDESH,
   SITE_META,
   TODAY_CELEBRATIONS_HIGHLIGHT,
@@ -146,6 +150,22 @@ export default function HomeTab() {
           />
         </View>
 
+        {/* Important announcements (top) */}
+        {IMPORTANT_ANNOUNCEMENTS.length > 0 ? (
+          <View style={styles.section}>
+            {IMPORTANT_ANNOUNCEMENTS.map((ann) => (
+              <Card key={ann.id} style={styles.announcementCard}>
+                <Eyebrow>Important announcement</Eyebrow>
+                <Text style={styles.cardHeading}>{ann.title}</Text>
+                <Text style={styles.bodyText}>{ann.description}</Text>
+                <Text style={styles.mutedText}>
+                  {ann.date} · {ann.time} · {ann.venue}
+                </Text>
+              </Card>
+            ))}
+          </View>
+        ) : null}
+
         {/* Short Samaj introduction */}
         <Card style={{ gap: 6 }}>
           <Eyebrow>About our Samaj</Eyebrow>
@@ -173,6 +193,10 @@ export default function HomeTab() {
               </View>
             </View>
             <Text style={styles.featuredTitle}>{featured.title}</Text>
+            <Text style={styles.featuredDesc}>
+              {EVENT_DESCRIPTIONS[featured.id] ??
+                "Community gathering organised by Akola Agrawal Samaj at Samaj Bhavan."}
+            </Text>
             <Text style={styles.featuredMeta}>
               {formatDate(featured)} · {featured.time} · {featured.venue}
             </Text>
@@ -349,6 +373,10 @@ export default function HomeTab() {
                     <Text style={styles.mutedText}>
                       {formatDate(ev)} · {ev.time} · {ev.venue}
                     </Text>
+                    <Text style={styles.eventDescSmall} numberOfLines={2}>
+                      {EVENT_DESCRIPTIONS[ev.id] ??
+                        "Community gathering organised by Akola Agrawal Samaj."}
+                    </Text>
                   </View>
                 </Card>
               </Pressable>
@@ -373,15 +401,21 @@ export default function HomeTab() {
           ))}
         </Card>
 
-        {/* Committee compact rows */}
+        {/* Committee / Trust members with portraits */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Meet the committee</Text>
+          <View style={{ gap: 2 }}>
+            <Eyebrow>Trust & Leadership</Eyebrow>
+            <Text style={styles.sectionTitle}>Meet the trust & committee</Text>
+          </View>
           <View style={styles.stack}>
             {COMMITTEE_MEMBERS.map((member) => (
               <Card key={member.id} style={styles.committeeRow}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>{member.initials}</Text>
-                </View>
+                <Image
+                  source={COMMITTEE_PORTRAITS[member.id]}
+                  style={styles.portrait}
+                  resizeMode="cover"
+                  accessibilityLabel={`${member.name}, ${member.role}`}
+                />
                 <View style={styles.eventCopy}>
                   <Text style={styles.committeeName}>{member.name}</Text>
                   <Text style={styles.committeeRole}>{member.role}</Text>
@@ -438,6 +472,11 @@ const styles = StyleSheet.create({
   },
   section: { gap: 12 },
   sectionTitle: { fontFamily: fonts.bold, fontSize: 22, color: colors.ink },
+  announcementCard: {
+    backgroundColor: colors.tint,
+    borderColor: "#EBD5DC",
+    gap: 6,
+  },
   featuredCard: {
     backgroundColor: colors.darkMaroon,
     borderRadius: radius.card,
@@ -459,6 +498,12 @@ const styles = StyleSheet.create({
   },
   featuredBadgeText: { fontFamily: fonts.semibold, fontSize: 12, color: colors.white },
   featuredTitle: { fontFamily: fonts.semibold, fontSize: 19, color: colors.white },
+  featuredDesc: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    lineHeight: 20,
+    color: "rgba(255,255,255,0.92)",
+  },
   featuredMeta: {
     fontFamily: fonts.regular,
     fontSize: 13,
@@ -533,6 +578,13 @@ const styles = StyleSheet.create({
   },
   eventCopy: { flex: 1, gap: 2 },
   eventTitle: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
+  eventDescSmall: {
+    fontFamily: fonts.regular,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.ink,
+    marginTop: 2,
+  },
   mutedText: { fontFamily: fonts.regular, fontSize: 13, color: colors.muted },
   shokCard: { borderLeftWidth: 3, borderLeftColor: colors.primary, gap: 6 },
   cardHeading: { fontFamily: fonts.semibold, fontSize: 18, color: colors.ink },
@@ -549,15 +601,12 @@ const styles = StyleSheet.create({
     gap: 14,
     padding: 12,
   },
-  avatar: {
-    width: 52,
-    height: 52,
+  portrait: {
+    width: 72,
+    height: 72,
     borderRadius: 12,
     backgroundColor: colors.tint,
-    alignItems: "center",
-    justifyContent: "center",
   },
-  avatarText: { fontFamily: fonts.bold, fontSize: 17, color: colors.primary },
   committeeName: { fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   committeeRole: {
     fontFamily: fonts.semibold,

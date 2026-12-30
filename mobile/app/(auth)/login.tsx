@@ -234,6 +234,29 @@ export default function LoginScreen() {
                     New to the Samaj? Request membership
                   </Text>
                 </Pressable>
+
+                <Pressable
+                  onPress={() => router.push("/(auth)/home")}
+                  style={{
+                    marginTop: 12,
+                    paddingTop: 12,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.border,
+                    flexDirection: "row",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    minHeight: 44,
+                  }}
+                >
+                  <Text style={styles.linkMuted}>
+                    View events, announcements & trustees
+                  </Text>
+                  <Ionicons
+                    name="chevron-forward"
+                    size={16}
+                    color={colors.primary}
+                  />
+                </Pressable>
               </Card>
 
               <Card style={styles.demoCard}>

@@ -49,6 +49,9 @@ export function HomeView({
   const activeAnnouncements = activePosts.filter(
     (p) => p.postType === "announcement"
   );
+  const activeShokSandesh = activePosts.filter(
+    (p) => p.postType === "shok_sandesh"
+  );
   const [featuredAlbum, ...secondaryAlbums] = GALLERY_ALBUMS;
 
   return (
@@ -122,8 +125,8 @@ export function HomeView({
             </div>
           </section>
 
-          {/* 1b. IMPORTANT ANNOUNCEMENTS — Logged-in approved members only (top) */}
-          {isApproved && activeAnnouncements.length > 0 ? (
+          {/* 1b. IMPORTANT ANNOUNCEMENTS — Public & Member (top) */}
+          {activeAnnouncements.length > 0 ? (
             <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pt-6">
               <div className="space-y-3">
                 {activeAnnouncements.map((ann) => (
@@ -181,9 +184,9 @@ export function HomeView({
                         aria-hidden="true"
                       />
                       <p className="text-[14px] leading-[1.6] text-ink">
-                        Upcoming events, Shok Sandesh, birthdays, committee,
-                        gallery and the family directory are available to
-                        approved members after sign-in.
+                        Birthdays, anniversaries, gallery and the family
+                        directory are available to approved members after
+                        sign-in.
                       </p>
                     </div>
                     <Link
@@ -198,143 +201,177 @@ export function HomeView({
             </div>
           </section>
 
-          {/* PRIVATE MEMBER-ONLY HOME SECTIONS */}
-          {isApproved ? (
-            <>
-              {/* 3. UPCOMING EVENTS — Featured card + tear-off rows + Jan 2027 calendar */}
-              <UpcomingEventsSection events={UPCOMING_EVENTS} />
+          {/* 3. UPCOMING EVENTS — Public & Member */}
+          <UpcomingEventsSection
+            events={UPCOMING_EVENTS}
+            isApproved={isApproved}
+          />
 
-              {/* 4 & 5. SHOK SANDESH (static) & BIRTHDAYS / ANNIVERSARIES */}
-              <section className="border-y border-border bg-surface">
-                <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16">
-                    <div className="lg:col-span-6 space-y-4 border-l-2 border-primary/40 pl-6 sm:pl-8 py-1">
-                      <p className="text-[14px] font-semibold uppercase text-muted">
-                        Latest Shok Sandesh
-                      </p>
+          {/* 4 & 5. SHOK SANDESH (static, NO animation — Public & Member) & BIRTHDAYS (Member only) */}
+          <section className="border-y border-border bg-surface">
+            <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
+              <div
+                className={`grid grid-cols-1 gap-12 lg:gap-16 ${
+                  isApproved ? "lg:grid-cols-12" : "max-w-2xl"
+                }`}
+              >
+                <div
+                  className={`${
+                    isApproved ? "lg:col-span-6" : ""
+                  } space-y-4 border-l-2 border-primary/40 pl-6 sm:pl-8 py-1`}
+                >
+                  <p className="text-[14px] font-semibold uppercase text-muted">
+                    Latest Shok Sandesh
+                  </p>
+                  {activeShokSandesh.length > 0 ? (
+                    activeShokSandesh.map((item) => (
+                      <div key={item.id} className="space-y-2">
+                        <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
+                          {item.title}
+                        </h2>
+                        <p className="text-[16px] leading-[1.6] text-ink/85 max-w-lg">
+                          {item.description}
+                        </p>
+                        <p className="text-[13px] font-medium text-muted">
+                          {item.date}
+                          {item.time ? ` · ${item.time}` : ""}
+                          {item.venue ? ` · ${item.venue}` : ""}
+                        </p>
+                      </div>
+                    ))
+                  ) : (
+                    <>
                       <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
                         {LATEST_SHOK_SANDESH.title}
                       </h2>
                       <p className="text-[16px] leading-[1.6] text-ink/85 max-w-lg">
                         {LATEST_SHOK_SANDESH.body}
                       </p>
-                      <p className="pt-2 text-[14px] leading-[1.6] text-muted">
-                        Shared respectfully with all approved Samaj families.
-                      </p>
-                    </div>
-
-                    <div className="lg:col-span-6 space-y-5">
-                      <div className="space-y-1">
-                        <p className="text-[14px] font-semibold uppercase text-primary">
-                          Today · 28 December
-                        </p>
-                        <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
-                          Birthdays & anniversaries
-                        </h2>
-                      </div>
-                      <ul className="divide-y divide-border border-t border-b border-border">
-                        {TODAY_CELEBRATIONS_HIGHLIGHT.map((item) => {
-                          const [label, name] = item.split(" · ");
-                          return (
-                            <li
-                              key={item}
-                              className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 py-4"
-                            >
-                              <span className="text-[16px] font-semibold text-ink">
-                                {name}
-                              </span>
-                              <span className="text-[14px] font-semibold uppercase text-muted">
-                                {label}
-                              </span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                      <p className="text-[14px] leading-[1.6] text-muted">
-                        Opted-in families receive automated wishes from the Samaj
-                        office.
-                      </p>
-                    </div>
-                  </div>
+                    </>
+                  )}
+                  <p className="pt-2 text-[14px] leading-[1.6] text-muted">
+                    Shared respectfully with all Samaj families.
+                  </p>
                 </div>
-              </section>
 
-              {/* 6. COMMITTEE — 4:5 portraits (max 260px, 24px gap, centered), compact rows on mobile */}
-              <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
-                <div className="mx-auto max-w-[828px] space-y-6">
-                  <div className="space-y-1 text-left">
-                    <h2 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] leading-[1.2] text-ink">
-                      Meet the committee
-                    </h2>
-                    <p className="text-[16px] font-normal leading-[1.6] text-muted">
-                      The members who serve and support our Samaj.
+                {isApproved ? (
+                  <div className="lg:col-span-6 space-y-5">
+                    <div className="space-y-1">
+                      <p className="text-[14px] font-semibold uppercase text-primary">
+                        Today · 28 December
+                      </p>
+                      <h2 className="text-[24px] sm:text-[26px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
+                        Birthdays & anniversaries
+                      </h2>
+                    </div>
+                    <ul className="divide-y divide-border border-t border-b border-border">
+                      {TODAY_CELEBRATIONS_HIGHLIGHT.map((item) => {
+                        const [label, name] = item.split(" · ");
+                        return (
+                          <li
+                            key={item}
+                            className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 py-4"
+                          >
+                            <span className="text-[16px] font-semibold text-ink">
+                              {name}
+                            </span>
+                            <span className="text-[14px] font-semibold uppercase text-muted">
+                              {label}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="text-[14px] leading-[1.6] text-muted">
+                      Opted-in families receive automated wishes from the Samaj
+                      office.
                     </p>
                   </div>
+                ) : null}
+              </div>
+            </div>
+          </section>
 
-                  {/* Mobile compact rows (< md): 80px photo left, details right */}
-                  <div className="md:hidden flex flex-col gap-3">
-                    {COMMITTEE_MEMBERS.map((member) => (
-                      <article
-                        key={member.id}
-                        className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-3"
-                      >
-                        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-tint">
-                          <Image
-                            src={member.photoUrl}
-                            alt={`${member.name}, ${member.role} of Akola Agrawal Samaj`}
-                            fill
-                            sizes="80px"
-                            className="object-cover object-top"
-                          />
-                        </div>
-                        <div className="min-w-0 space-y-0.5">
-                          <h3 className="text-[16px] font-semibold leading-[1.2] text-ink truncate">
-                            {member.name}
-                          </h3>
-                          <p className="text-[14px] font-semibold uppercase text-primary leading-[1.3]">
-                            {member.role}
-                          </p>
-                          <p className="text-[14px] font-normal text-muted truncate">
-                            {member.profession}
-                          </p>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
+          {/* 6. TRUST / COMMITTEE MEMBERS — Public & Member (with portraits) */}
+          <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 py-10 lg:py-16">
+            <div className="mx-auto max-w-[828px] space-y-6">
+              <div className="space-y-1 text-left">
+                <Eyebrow>Trust & Leadership</Eyebrow>
+                <h2 className="text-[28px] sm:text-[32px] font-bold tracking-[-0.01em] leading-[1.2] text-ink">
+                  Meet the trust & committee
+                </h2>
+                <p className="text-[16px] font-normal leading-[1.6] text-muted">
+                  The members who serve and support our Samaj.
+                </p>
+              </div>
 
-                  {/* Desktop/Tablet centered 4:5 cards (max 260px, 24px gap) */}
-                  <div className="hidden md:grid md:grid-cols-3 justify-center gap-6">
-                    {COMMITTEE_MEMBERS.map((member, idx) => (
-                      <PhotoRevealCard
-                        key={member.id}
-                        delay={idx * 0.08}
-                        className="mx-auto w-full max-w-[260px]"
-                      >
-                        <article className="space-y-3">
-                          <HoverZoomPhoto
-                            src={member.photoUrl}
-                            alt={`${member.name}, ${member.role} of Akola Agrawal Samaj`}
-                            aspectClass="aspect-[4/5]"
-                            objectPosition="object-top"
-                          />
-                          <div className="space-y-0.5">
-                            <p className="text-[14px] font-semibold uppercase text-primary leading-[1.3]">
-                              {member.role}
-                            </p>
-                            <h3 className="text-[18px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
-                              {member.name}
-                            </h3>
-                            <p className="text-[14px] font-normal leading-[1.6] text-muted">
-                              {member.profession}
-                            </p>
-                          </div>
-                        </article>
-                      </PhotoRevealCard>
-                    ))}
-                  </div>
-                </div>
-              </section>
+              {/* Mobile compact rows (< md): 80px photo left, details right */}
+              <div className="md:hidden flex flex-col gap-3">
+                {COMMITTEE_MEMBERS.map((member) => (
+                  <article
+                    key={member.id}
+                    className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-3"
+                  >
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-neutral-tint">
+                      <Image
+                        src={member.photoUrl}
+                        alt={`${member.name}, ${member.role} of Akola Agrawal Samaj`}
+                        fill
+                        sizes="80px"
+                        className="object-cover object-top"
+                      />
+                    </div>
+                    <div className="min-w-0 space-y-0.5">
+                      <h3 className="text-[16px] font-semibold leading-[1.2] text-ink truncate">
+                        {member.name}
+                      </h3>
+                      <p className="text-[14px] font-semibold uppercase text-primary leading-[1.3]">
+                        {member.role}
+                      </p>
+                      <p className="text-[14px] font-normal text-muted truncate">
+                        {member.profession}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
 
+              {/* Desktop/Tablet centered 4:5 cards (max 260px, 24px gap) */}
+              <div className="hidden md:grid md:grid-cols-3 justify-center gap-6">
+                {COMMITTEE_MEMBERS.map((member, idx) => (
+                  <PhotoRevealCard
+                    key={member.id}
+                    delay={idx * 0.08}
+                    className="mx-auto w-full max-w-[260px]"
+                  >
+                    <article className="space-y-3">
+                      <HoverZoomPhoto
+                        src={member.photoUrl}
+                        alt={`${member.name}, ${member.role} of Akola Agrawal Samaj`}
+                        aspectClass="aspect-[4/5]"
+                        objectPosition="object-top"
+                      />
+                      <div className="space-y-0.5">
+                        <p className="text-[14px] font-semibold uppercase text-primary leading-[1.3]">
+                          {member.role}
+                        </p>
+                        <h3 className="text-[18px] font-semibold tracking-[-0.01em] leading-[1.2] text-ink">
+                          {member.name}
+                        </h3>
+                        <p className="text-[14px] font-normal leading-[1.6] text-muted">
+                          {member.profession}
+                        </p>
+                      </div>
+                    </article>
+                  </PhotoRevealCard>
+                ))}
+              </div>
+            </div>
+          </section>
+
+          {/* PRIVATE MEMBER-ONLY HOME SECTIONS */}
+          {isApproved ? (
+            <>
               {/* 7. RECENT GALLERY PHOTOS — Explicit aspect-[4/3] + eager load so never blank */}
               <section className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 pb-12 sm:pb-16 lg:pb-24 space-y-10">
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">

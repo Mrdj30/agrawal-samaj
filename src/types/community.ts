@@ -153,6 +153,7 @@ export interface CommunityEvent {
   startMinute: number;
   durationMinutes: number;
   title: string;
+  description?: string;
   time: string;
   venue: string;
 }
