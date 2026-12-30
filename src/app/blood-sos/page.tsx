@@ -414,7 +414,20 @@ export default function BloodSosPage() {
                         const famMatch = familyMatchesByGroup[req.bloodGroup];
                         const canDonateList = famMatch?.canDonate ?? [];
                         const notAvailList = famMatch?.notAvailable ?? [];
-                        const hasAnyFamilyMatch = canDonateList.length > 0;
+                        const compatibleAdultsNotAvail = notAvailList.filter(
+                          (d) => d.reason !== "Age outside 18–65"
+                        );
+                        const selectableDonors = [
+                          ...canDonateList,
+                          ...compatibleAdultsNotAvail,
+                        ];
+                        const hasAnyFamilyMatch = selectableDonors.length > 0;
+                        const disabledReason =
+                          !hasAnyFamilyMatch && !alreadyVolunteered
+                            ? notAvailList.length > 0
+                              ? "Matching family member is outside eligible age (18–65)."
+                              : "No compatible adult (18–65) in your family."
+                            : "";
                         return (
                           <div
                             key={req.id}
@@ -498,23 +511,30 @@ export default function BloodSosPage() {
 
                             <div className="space-y-2.5 border-t border-border pt-3">
                               {req.status !== "fulfilled" ? (
-                                <Button
-                                  size="sm"
-                                  disabled={!hasAnyFamilyMatch && !alreadyVolunteered}
-                                  variant={alreadyVolunteered ? "outline" : "primary"}
-                                  className="w-full"
-                                  onClick={() => {
-                                    setDonateModalReq(req);
-                                    setSelectedDonorId(canDonateList[0]?.memberId ?? "");
-                                    setDonateConsent(alreadyVolunteered);
-                                    setDonateError("");
-                                    setDonateFeedback("");
-                                  }}
-                                >
-                                  {alreadyVolunteered
-                                    ? "✓ Consent recorded"
-                                    : "I can donate"}
-                                </Button>
+                                <>
+                                  <Button
+                                    size="sm"
+                                    disabled={!hasAnyFamilyMatch && !alreadyVolunteered}
+                                    variant={alreadyVolunteered ? "outline" : "primary"}
+                                    className="w-full"
+                                    onClick={() => {
+                                      setDonateModalReq(req);
+                                      setSelectedDonorId(selectableDonors[0]?.memberId ?? "");
+                                      setDonateConsent(alreadyVolunteered);
+                                      setDonateError("");
+                                      setDonateFeedback("");
+                                    }}
+                                  >
+                                    {alreadyVolunteered
+                                      ? "✓ Consent recorded"
+                                      : "I can donate"}
+                                  </Button>
+                                  {disabledReason ? (
+                                    <p className="text-[12px] text-muted text-center">
+                                      {disabledReason}
+                                    </p>
+                                  ) : null}
+                                </>
                               ) : null}
                               <div className="flex items-center justify-between text-[14px] text-muted">
                                 <span className="font-mono text-[13px]">
@@ -1001,15 +1021,20 @@ export default function BloodSosPage() {
                 </p>
               </div>
 
-              {/* Choose matching family member */}
+              {/* Choose matching family member (includes compatible adults not yet marked available) */}
               {(() => {
-                const list =
-                  familyMatchesByGroup[donateModalReq.bloodGroup]?.canDonate ?? [];
+                const fm = familyMatchesByGroup[donateModalReq.bloodGroup];
+                const list = [
+                  ...(fm?.canDonate ?? []),
+                  ...(fm?.notAvailable ?? []).filter(
+                    (d) => d.reason !== "Age outside 18–65"
+                  ),
+                ];
                 if (list.length === 0) return null;
                 return (
                   <div className="space-y-2">
                     <p className="text-[13px] font-semibold text-ink">
-                      Choose family member
+                      Choose compatible family member
                     </p>
                     <div className="space-y-1.5">
                       {list.map((d) => (
@@ -1021,16 +1046,22 @@ export default function BloodSosPage() {
                               : "border-border bg-surface"
                           }`}
                         >
-                          <span className="flex items-center gap-2.5">
+                          <span className="flex items-center gap-2.5 min-w-0">
                             <input
                               type="radio"
                               name="donorMember"
                               checked={selectedDonorId === d.memberId}
                               onChange={() => setSelectedDonorId(d.memberId)}
-                              className="h-4 w-4 accent-primary"
+                              className="h-4 w-4 accent-primary shrink-0"
                             />
-                            <span className="font-medium text-ink">
-                              {d.name} ({d.bloodGroup})
+                            <span className="min-w-0">
+                              <span className="font-medium text-ink block truncate">
+                                {d.name} ({d.bloodGroup})
+                              </span>
+                              <span className="text-[12px] text-muted">
+                                {d.matchType}
+                                {!d.canDonate ? " · Not marked available" : " · Available"}
+                              </span>
                             </span>
                           </span>
                           <Badge variant="success">{d.matchType}</Badge>

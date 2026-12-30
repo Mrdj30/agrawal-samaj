@@ -74,12 +74,14 @@ export default function SosTab() {
           name: string;
           bloodGroup: string;
           matchType: "Same group" | "Compatible";
+          reason?: string;
         }>;
         notAvailable: Array<{
           memberId: string;
           name: string;
           bloodGroup: string;
           matchType: "Same group" | "Compatible";
+          reason?: string;
         }>;
       }
     >
@@ -356,6 +358,20 @@ export default function SosTab() {
                   const famMatch = familyMatchesByGroup[req.bloodGroup];
                   const canDonateList = famMatch?.canDonate ?? [];
                   const notAvailList = famMatch?.notAvailable ?? [];
+                  const compatibleAdultsNotAvail = notAvailList.filter(
+                    (d) => d.reason !== "Age outside 18–65"
+                  );
+                  const selectableDonors = [
+                    ...canDonateList,
+                    ...compatibleAdultsNotAvail,
+                  ];
+                  const hasCompatibleAdult = selectableDonors.length > 0;
+                  const disabledReason =
+                    !hasCompatibleAdult && !volunteered
+                      ? notAvailList.length > 0
+                        ? "Matching family member is outside eligible age (18–65)."
+                        : "No compatible adult (18–65) in your family."
+                      : "";
                   return (
                     <Card style={{ gap: 10 }}>
                       <View style={styles.row}>
@@ -421,18 +437,25 @@ export default function SosTab() {
                       </View>
 
                       {req.status !== "fulfilled" ? (
-                        <Button
-                          label={volunteered ? "✓ Consent recorded" : "I can donate"}
-                          disabled={canDonateList.length === 0 && !volunteered}
-                          variant={volunteered ? "outline" : "primary"}
-                          onPress={() => {
-                            setDonateReq(req);
-                            setSelectedDonorId(canDonateList[0]?.memberId ?? "");
-                            setDonateConsent(volunteered);
-                            setDonateError("");
-                            setDonateFeedback("");
-                          }}
-                        />
+                        <>
+                          <Button
+                            label={volunteered ? "✓ Consent recorded" : "I can donate"}
+                            disabled={!hasCompatibleAdult && !volunteered}
+                            variant={volunteered ? "outline" : "primary"}
+                            onPress={() => {
+                              setDonateReq(req);
+                              setSelectedDonorId(selectableDonors[0]?.memberId ?? "");
+                              setDonateConsent(volunteered);
+                              setDonateError("");
+                              setDonateFeedback("");
+                            }}
+                          />
+                          {disabledReason ? (
+                            <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: colors.muted, textAlign: "center" }}>
+                              {disabledReason}
+                            </Text>
+                          ) : null}
+                        </>
                       ) : null}
                     </Card>
                   );
@@ -478,41 +501,59 @@ export default function SosTab() {
                       {donateReq?.unitsNeeded}{" "}
                       {donateReq?.unitsNeeded === 1 ? "unit" : "units"} needed.
                     </Text>
-                    {donateReq &&
-                    (familyMatchesByGroup[donateReq.bloodGroup]?.canDonate ?? []).length > 0 ? (
-                      <View style={{ gap: 6 }}>
-                        <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.ink }}>
-                          Choose family member
-                        </Text>
-                        {(familyMatchesByGroup[donateReq.bloodGroup]?.canDonate ?? []).map((d) => (
-                          <Pressable
-                            key={d.memberId}
-                            onPress={() => setSelectedDonorId(d.memberId)}
-                            style={{
-                              flexDirection: "row",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              padding: 10,
-                              borderRadius: radius.control,
-                              borderWidth: 1,
-                              borderColor:
-                                selectedDonorId === d.memberId
-                                  ? colors.primary
-                                  : colors.border,
-                              backgroundColor:
-                                selectedDonorId === d.memberId
-                                  ? colors.tint
-                                  : colors.surface,
-                            }}
-                          >
-                            <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>
-                              {d.name} ({d.bloodGroup})
-                            </Text>
-                            <Badge label={d.matchType} variant="success" />
-                          </Pressable>
-                        ))}
-                      </View>
-                    ) : null}
+                    {donateReq
+                      ? (() => {
+                          const fm = familyMatchesByGroup[donateReq.bloodGroup];
+                          const list = [
+                            ...(fm?.canDonate ?? []),
+                            ...(fm?.notAvailable ?? []).filter(
+                              (d) => d.reason !== "Age outside 18–65"
+                            ),
+                          ];
+                          if (list.length === 0) return null;
+                          return (
+                            <View style={{ gap: 6 }}>
+                              <Text style={{ fontFamily: fonts.semibold, fontSize: 13, color: colors.ink }}>
+                                Choose compatible family member
+                              </Text>
+                              {list.map((d) => (
+                                <Pressable
+                                  key={d.memberId}
+                                  onPress={() => setSelectedDonorId(d.memberId)}
+                                  style={{
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    padding: 10,
+                                    borderRadius: radius.control,
+                                    borderWidth: 1,
+                                    borderColor:
+                                      selectedDonorId === d.memberId
+                                        ? colors.primary
+                                        : colors.border,
+                                    backgroundColor:
+                                      selectedDonorId === d.memberId
+                                        ? colors.tint
+                                        : colors.surface,
+                                  }}
+                                >
+                                  <View style={{ flex: 1 }}>
+                                    <Text style={{ fontFamily: fonts.medium, fontSize: 14, color: colors.ink }}>
+                                      {d.name} ({d.bloodGroup})
+                                    </Text>
+                                    {d.reason ? (
+                                      <Text style={{ fontFamily: fonts.regular, fontSize: 11, color: colors.muted }}>
+                                        {d.reason} — confirm availability below
+                                      </Text>
+                                    ) : null}
+                                  </View>
+                                  <Badge label={d.matchType} variant="success" />
+                                </Pressable>
+                              ))}
+                            </View>
+                          );
+                        })()
+                      : null}
                     <Text style={{ fontFamily: fonts.regular, fontSize: 12, color: colors.muted }}>
                       Final eligibility and compatibility must be confirmed by the hospital or blood bank.
                     </Text>
