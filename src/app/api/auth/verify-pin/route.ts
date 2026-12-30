@@ -13,7 +13,7 @@ import {
   removeTrustedDevice,
   resetAccountPinFailures,
   sanitizeReturnPath,
-  verifyPinHash,
+  verifyPinHashAsync,
 } from "@/lib/auth/pinStore";
 import { findAccountOnServer } from "@/lib/server/store";
 
@@ -53,15 +53,23 @@ export async function POST(request: Request) {
     );
   }
 
-  // Always verify against the single shared server-side account PIN hash
+  const tStart = performance.now();
+  // Always verify against the single shared server-side account PIN hash (async, non-blocking)
   const sharedPin = getAccountPin(device.email);
+  const tLookup = performance.now();
   const valid = sharedPin
-    ? verifyPinHash(pin, sharedPin.salt, sharedPin.hash)
-    : verifyPinHash(pin, device.pinSalt, device.pinHash);
+    ? await verifyPinHashAsync(pin, sharedPin.salt, sharedPin.hash)
+    : await verifyPinHashAsync(pin, device.pinSalt, device.pinHash);
+  const tHash = performance.now();
 
   if (!valid) {
     const fail = recordAccountPinFailure(device.email);
     device.failedAttempts = fail.failedAttempts;
+    console.info("[verify-pin] failed", {
+      lookupMs: Math.round(tLookup - tStart),
+      hashMs: Math.round(tHash - tLookup),
+      totalMs: Math.round(performance.now() - tStart),
+    });
 
     if (fail.locked) {
       removeTrustedDevice(device.deviceId);
@@ -164,6 +172,12 @@ export async function POST(request: Request) {
     String(now),
     buildCookieOptions(60 * 60 * 24)
   );
+
+  console.info("[verify-pin] ok", {
+    lookupMs: Math.round(tLookup - tStart),
+    hashMs: Math.round(tHash - tLookup),
+    totalMs: Math.round(performance.now() - tStart),
+  });
 
   return response;
 }

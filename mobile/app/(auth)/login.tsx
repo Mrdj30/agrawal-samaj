@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -37,6 +38,7 @@ export default function LoginScreen() {
   const [sending, setSending] = useState(false);
   const [pin, setPin] = useState("");
   const [pinError, setPinError] = useState("");
+  const [verifyingPin, setVerifyingPin] = useState(false);
   const [bioAvailable, setBioAvailable] = useState(false);
 
   useEffect(() => {
@@ -82,7 +84,11 @@ export default function LoginScreen() {
   };
 
   const handlePinComplete = async (entered: string) => {
+    if (verifyingPin) return;
+    setVerifyingPin(true);
+    setPinError("");
     const res = await unlockWithPin(entered);
+    setVerifyingPin(false);
     if (res.ok) {
       const role = res.account?.role ?? trustedAccount?.role;
       router.replace(role === "admin" ? "/admin" : "/(tabs)");
@@ -166,11 +172,21 @@ export default function LoginScreen() {
                   if (pinError) setPinError("");
                 }}
                 onComplete={handlePinComplete}
+                disabled={verifyingPin}
                 showBiometric={bioAvailable}
                 onBiometricPress={handleBiometric}
               />
 
-              {pinError ? <Text style={styles.error}>{pinError}</Text> : null}
+              {verifyingPin ? (
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 8 }}>
+                  <ActivityIndicator size="small" color={colors.primary} />
+                  <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.primary }}>
+                    Verifying PIN...
+                  </Text>
+                </View>
+              ) : pinError ? (
+                <Text style={styles.error}>{pinError}</Text>
+              ) : null}
 
               <View style={styles.linksRow}>
                 <Pressable onPress={handleForgotPin} style={styles.linkHit}>

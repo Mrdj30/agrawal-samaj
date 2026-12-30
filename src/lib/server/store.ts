@@ -40,17 +40,20 @@ export function findAccountOnServer(email: string): DemoAccount | undefined {
   const db = readDatabase();
 
   const existing = db.accounts.find((a) => normEmail(a.email) === target);
+  if (existing) return existing;
+
+  // Only scan applications when no account exists yet (auto-repair approved applications).
   const approvedApp = db.applications.find(
     (a) => normEmail(a.email) === target && a.status === "approved"
   );
 
-  if (approvedApp && !existing) {
+  if (approvedApp) {
     const { account } = ensureMemberFamilyAndAccount(db, approvedApp);
     writeDatabase(db);
     return account;
   }
 
-  return existing;
+  return undefined;
 }
 
 export function submitOrResubmitApplicationOnServer(

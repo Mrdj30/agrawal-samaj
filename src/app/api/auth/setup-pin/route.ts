@@ -7,7 +7,7 @@ import {
   TRUSTED_DEVICE_COOKIE,
   TRUSTED_DEVICE_MAX_AGE_SEC,
   buildCookieOptions,
-  createTrustedDevice,
+  createTrustedDeviceAsync,
   isWeakPin,
 } from "@/lib/auth/pinStore";
 import { findAccountOnServer } from "@/lib/server/store";
@@ -64,7 +64,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const tStart = performance.now();
   const account = findAccountOnServer(otpStep.email);
+  const tLookup = performance.now();
   if (!account || account.status !== "approved") {
     return NextResponse.json(
       { ok: false, error: "Only approved members can set up a PIN." },
@@ -72,9 +74,15 @@ export async function POST(request: Request) {
     );
   }
 
-  // Create salted hash and store trusted device record (30 days)
-  const device = createTrustedDevice(account, pin);
+  // Create async salted hash and store trusted device record (30 days)
+  const device = await createTrustedDeviceAsync(account, pin);
+  const tHash = performance.now();
   const now = Date.now();
+  console.info("[setup-pin] ok", {
+    lookupMs: Math.round(tLookup - tStart),
+    hashMs: Math.round(tHash - tLookup),
+    totalMs: Math.round(performance.now() - tStart),
+  });
 
   const response = NextResponse.json({
     ok: true,

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
@@ -23,6 +23,7 @@ export default function SetupPinScreen() {
   const [firstPin, setFirstPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   const handleCreateComplete = (pin: string) => {
     const weak = validateStrongPin(pin);
@@ -36,6 +37,7 @@ export default function SetupPinScreen() {
   };
 
   const handleConfirmComplete = async (entered: string) => {
+    if (saving) return;
     if (entered !== firstPin) {
       setError("PINs do not match. Please try again.");
       setConfirmPin("");
@@ -46,6 +48,8 @@ export default function SetupPinScreen() {
       setError("Session expired. Please sign in again.");
       return;
     }
+    setSaving(true);
+    setError("");
     const role: "admin" | "member" = params.role === "admin" ? "admin" : "member";
     // Store salted PIN hash ONLY on the server (never on device)
     const saveRes = await apiRequest<{ ok?: boolean; error?: string }>(
@@ -60,6 +64,7 @@ export default function SetupPinScreen() {
         },
       }
     );
+    setSaving(false);
     if (!saveRes.ok) {
       setError(saveRes.error || "Unable to save PIN on server.");
       setConfirmPin("");
@@ -112,9 +117,19 @@ export default function SetupPinScreen() {
             onComplete={
               step === "create" ? handleCreateComplete : handleConfirmComplete
             }
+            disabled={saving}
           />
 
-          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {saving ? (
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <ActivityIndicator size="small" color={colors.primary} />
+              <Text style={{ fontFamily: fonts.medium, fontSize: 13, color: colors.primary }}>
+                Saving PIN...
+              </Text>
+            </View>
+          ) : error ? (
+            <Text style={styles.error}>{error}</Text>
+          ) : null}
 
           {step === "confirm" ? (
             <Button

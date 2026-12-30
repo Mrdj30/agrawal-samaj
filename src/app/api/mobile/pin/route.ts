@@ -2,12 +2,12 @@ import { NextResponse } from "next/server";
 import {
   MAX_PIN_ATTEMPTS,
   getAccountPin,
-  hashPin,
+  hashPinAsync,
   isWeakPin,
   recordAccountPinFailure,
   resetAccountPinFailures,
   saveAccountPin,
-  verifyPinHash,
+  verifyPinHashAsync,
 } from "@/lib/auth/pinStore";
 import { findAccountOnServer, normEmail } from "@/lib/server/store";
 
@@ -46,7 +46,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const tStart = performance.now();
   const account = findAccountOnServer(email);
+  const tLookup = performance.now();
   if (!account || account.status !== "approved") {
     return NextResponse.json(
       { ok: false, error: "Approved account not found." },
@@ -67,8 +69,14 @@ export async function POST(request: Request) {
     if (weak) {
       return NextResponse.json({ ok: false, error: weak }, { status: 400 });
     }
-    const { salt, hash } = hashPin(pin);
+    const { salt, hash } = await hashPinAsync(pin);
+    const tHash = performance.now();
     saveAccountPin(email, salt, hash);
+    console.info("[mobile/pin setup] ok", {
+      lookupMs: Math.round(tLookup - tStart),
+      hashMs: Math.round(tHash - tLookup),
+      totalMs: Math.round(performance.now() - tStart),
+    });
     return NextResponse.json({ ok: true, email, hasPin: true });
   }
 
@@ -86,9 +94,15 @@ export async function POST(request: Request) {
       );
     }
     const pin = (body.pin ?? "").trim();
-    const ok = verifyPinHash(pin, stored.salt, stored.hash);
+    const ok = await verifyPinHashAsync(pin, stored.salt, stored.hash);
+    const tHash = performance.now();
     if (!ok) {
       const fail = recordAccountPinFailure(email);
+      console.info("[mobile/pin verify] failed", {
+        lookupMs: Math.round(tLookup - tStart),
+        hashMs: Math.round(tHash - tLookup),
+        totalMs: Math.round(performance.now() - tStart),
+      });
       return NextResponse.json(
         {
           ok: false,
@@ -107,6 +121,11 @@ export async function POST(request: Request) {
       } catch {
         // Non-blocking cleanup
       }
+    });
+    console.info("[mobile/pin verify] ok", {
+      lookupMs: Math.round(tLookup - tStart),
+      hashMs: Math.round(tHash - tLookup),
+      totalMs: Math.round(performance.now() - tStart),
     });
     return NextResponse.json({
       ok: true,
@@ -130,7 +149,7 @@ export async function POST(request: Request) {
         { status: 404 }
       );
     }
-    if (!verifyPinHash((body.currentPin ?? "").trim(), stored.salt, stored.hash)) {
+    if (!(await verifyPinHashAsync((body.currentPin ?? "").trim(), stored.salt, stored.hash))) {
       return NextResponse.json(
         { ok: false, error: "Current PIN is incorrect." },
         { status: 401 }
@@ -148,7 +167,7 @@ export async function POST(request: Request) {
     if (weak) {
       return NextResponse.json({ ok: false, error: weak }, { status: 400 });
     }
-    const { salt, hash } = hashPin(newPin);
+    const { salt, hash } = await hashPinAsync(newPin);
     saveAccountPin(email, salt, hash);
     return NextResponse.json({ ok: true, message: "PIN updated across all devices." });
   }

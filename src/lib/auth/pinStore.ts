@@ -92,6 +92,42 @@ export function isWeakPin(pin: string): string | null {
   return null;
 }
 
+/** Async salted scrypt hash (non-blocking, ~60ms on server). */
+export function hashPinAsync(
+  pin: string,
+  saltHex?: string
+): Promise<{ salt: string; hash: string }> {
+  const salt = saltHex ?? crypto.randomBytes(16).toString("hex");
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(pin, salt, 32, { N: 16384, r: 8, p: 1 }, (err, derived) => {
+      if (err) reject(err);
+      else resolve({ salt, hash: derived.toString("hex") });
+    });
+  });
+}
+
+/** Async constant-time PIN verification (compatible with existing scryptSync hashes). */
+export function verifyPinHashAsync(
+  pin: string,
+  salt: string,
+  storedHash: string
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    crypto.scrypt(pin, salt, 32, { N: 16384, r: 8, p: 1 }, (err, derived) => {
+      if (err) {
+        resolve(false);
+        return;
+      }
+      const expected = Buffer.from(storedHash, "hex");
+      if (derived.length !== expected.length) {
+        resolve(false);
+        return;
+      }
+      resolve(crypto.timingSafeEqual(derived, expected));
+    });
+  });
+}
+
 /** Salted scrypt hash — never stores plaintext PIN. */
 export function hashPin(pin: string, saltHex?: string): {
   salt: string;
@@ -259,6 +295,42 @@ export function createTrustedDeviceFromExistingPin(
 export function getSessionVersion(email: string): number {
   const key = email.trim().toLowerCase();
   return getStore().sessionVersions.get(key) ?? 1;
+}
+
+export async function createTrustedDeviceAsync(
+  account: DemoAccount,
+  pin: string
+): Promise<TrustedDeviceRecord> {
+  const store = getStore();
+  const deviceId = crypto.randomBytes(24).toString("hex");
+  const { salt, hash } = await hashPinAsync(pin);
+  const now = Date.now();
+  const record: TrustedDeviceRecord = {
+    deviceId,
+    email: account.email.toLowerCase(),
+    memberCode: account.memberCode,
+    name: account.name,
+    status: account.status,
+    role: account.role,
+    pinSalt: salt,
+    pinHash: hash,
+    failedAttempts: 0,
+    createdAt: now,
+    expiresAt: now + TRUSTED_DEVICE_MAX_AGE_SEC * 1000,
+    lastEmailOtpAt: now,
+    sessionVersion: getSessionVersion(account.email),
+  };
+  store.devices.set(deviceId, record);
+  store.accountPins.set(account.email.toLowerCase(), { salt, hash });
+  // Persist asynchronously so HTTP response isn't blocked on 540KB disk write
+  setImmediate(() => {
+    try {
+      saveAccountPin(account.email, salt, hash);
+    } catch {
+      // Already cached in memory
+    }
+  });
+  return record;
 }
 
 export function createTrustedDevice(

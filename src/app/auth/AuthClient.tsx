@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Mail } from "lucide-react";
+import { Loader2, Lock, Mail } from "lucide-react";
 import {
   SiteHeader,
   SiteFooter,
@@ -265,7 +265,15 @@ export function AuthClient({
                 errorShake={pinShake}
               />
 
-              {pinError ? (
+              {verifyingPin ? (
+                <p
+                  className="flex items-center justify-center gap-2 text-[13px] font-medium text-primary"
+                  role="status"
+                >
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  Verifying PIN...
+                </p>
+              ) : pinError ? (
                 <p
                   className="text-center text-[13px] font-medium text-danger"
                   role="alert"

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { SiteHeader, SiteFooter, Card, Eyebrow, Button } from "@/components";
 import { PinKeypad } from "@/components/auth/PinKeypad";
 
@@ -118,7 +118,15 @@ export default function SetupPinPage() {
             disabled={saving}
           />
 
-          {error ? (
+          {saving ? (
+            <p
+              className="flex items-center justify-center gap-2 text-[13px] font-medium text-primary"
+              role="status"
+            >
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Saving PIN...
+            </p>
+          ) : error ? (
             <p
               className="text-center text-[13px] font-medium text-danger"
               role="alert"
