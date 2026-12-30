@@ -26,13 +26,25 @@ interface AdminMemberRow {
   email?: string;
 }
 
+interface AdminFamilyMemberItem {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  relationship: string;
+  bloodGroup: string;
+  status: string;
+  email?: string;
+}
+
 interface AdminFamilyRow {
   id: string;
   familyCode: string;
   familyName: string;
   headName: string;
   gotra: string;
+  city?: string;
   memberCount: number;
+  familyMembers?: AdminFamilyMemberItem[];
 }
 
 function getInitials(name: string): string {
@@ -198,38 +210,98 @@ export default function AdminMembersPage() {
           </p>
         ) : tab === "families" ? (
           <>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {pagedFamilies.map((f) => (
-                <Card
-                  key={f.id}
-                  className="flex items-center justify-between gap-4 p-5"
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <span
-                      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-tint text-[14px] font-bold text-primary"
-                      aria-hidden="true"
-                    >
-                      {getInitials(f.familyName)}
-                    </span>
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-[16px] font-semibold text-ink truncate">
-                        {f.familyName}
-                      </p>
-                      <p className="text-[13px] text-muted truncate">
-                        {f.familyCode} · Head: {f.headName} · {f.gotra}
-                      </p>
-                      <p className="text-[13px] text-muted">
-                        {f.memberCount} {f.memberCount === 1 ? "member" : "members"}
-                      </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+              {pagedFamilies.map((f) => {
+                const isOpen = expandedId === f.id;
+                const members = f.familyMembers ?? [];
+                return (
+                  <Card key={f.id} className="p-4 flex flex-col gap-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-tint text-[13px] font-bold text-primary"
+                          aria-hidden="true"
+                        >
+                          {getInitials(f.familyName)}
+                        </span>
+                        <div className="min-w-0 space-y-0.5">
+                          <p className="text-[16px] font-semibold text-ink truncate">
+                            {f.familyName}
+                          </p>
+                          <p className="text-[13px] text-muted truncate">
+                            {f.familyCode} · Head: {f.headName} · {f.gotra}
+                          </p>
+                          <p className="text-[12px] text-muted">
+                            {f.memberCount}{" "}
+                            {f.memberCount === 1 ? "member" : "members"}
+                          </p>
+                        </div>
+                      </div>
+                      <Link href={`/directory/${f.id}`} className="shrink-0">
+                        <Button size="sm" variant="outline">
+                          View
+                        </Button>
+                      </Link>
                     </div>
-                  </div>
-                  <Link href={`/directory/${f.id}`} className="shrink-0">
-                    <Button size="sm" variant="outline">
-                      View
-                    </Button>
-                  </Link>
-                </Card>
-              ))}
+
+                    {isOpen ? (
+                      <div className="rounded-xl border border-border bg-canvas p-3 space-y-2">
+                        {members.length === 0 ? (
+                          <p className="text-[13px] text-muted">
+                            No member records found.
+                          </p>
+                        ) : (
+                          <ul className="divide-y divide-border text-[13px]">
+                            {members.map((m) => (
+                              <li
+                                key={m.id}
+                                className="flex items-center justify-between gap-2 py-2"
+                              >
+                                <div className="min-w-0">
+                                  <p className="font-semibold text-ink truncate">
+                                    {m.fullName}
+                                  </p>
+                                  <p className="text-[12px] text-muted truncate">
+                                    {m.memberCode} · {m.relationship} ·{" "}
+                                    {m.bloodGroup || "—"}
+                                  </p>
+                                </div>
+                                <Link
+                                  href={`/admin/members/${m.memberCode}`}
+                                  className="shrink-0"
+                                >
+                                  <Button size="sm" variant="outline">
+                                    Edit
+                                  </Button>
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ) : null}
+
+                    <div className="border-t border-border pt-2 flex items-center justify-between">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        rightIcon={
+                          isOpen ? (
+                            <ChevronUp className="h-4 w-4" />
+                          ) : (
+                            <ChevronDown className="h-4 w-4" />
+                          )
+                        }
+                        onClick={() => setExpandedId(isOpen ? null : f.id)}
+                      >
+                        {isOpen
+                          ? "Hide members"
+                          : `Members (${members.length || f.memberCount})`}
+                      </Button>
+                    </div>
+                  </Card>
+                );
+              })}
             </div>
 
             <TablePagination

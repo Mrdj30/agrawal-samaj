@@ -16,6 +16,15 @@ import { apiRequest } from "@/lib/api";
 import { BLOOD_GROUP_OPTIONS, FAMILIES, GOTRA_OPTIONS } from "@/data/dummy";
 import { colors, fonts, radius } from "@/theme/tokens";
 
+interface DirectoryFamilyMemberItem {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  relationship: string;
+  bloodGroup: string;
+  status: string;
+}
+
 interface DirectoryFamilyItem {
   id: string;
   familyCode: string;
@@ -27,6 +36,7 @@ interface DirectoryFamilyItem {
   bloodGroups: string[];
   bloodGroupCounts?: Record<string, number>;
   designatedContact?: string;
+  familyMembers?: DirectoryFamilyMemberItem[];
 }
 
 export default function DirectoryTab() {
@@ -41,6 +51,7 @@ export default function DirectoryTab() {
   const [totalFamilies, setTotalFamilies] = useState(0);
   const [dbTotalFamilies, setDbTotalFamilies] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [expandedFamilyId, setExpandedFamilyId] = useState<string | null>(null);
   const cacheRef = useRef<
     Map<
       string,
@@ -132,6 +143,16 @@ export default function DirectoryTab() {
           bloodGroups: f.bloodGroups,
           bloodGroupCounts,
           designatedContact: f.designatedContact,
+          familyMembers: Array.isArray(f.members)
+            ? f.members.map((m) => ({
+                id: m.id,
+                memberCode: m.memberCode,
+                fullName: m.fullName,
+                relationship: m.relationship,
+                bloodGroup: m.bloodGroup,
+                status: m.status,
+              }))
+            : [],
         };
       });
     setFamilies(mappedPage);
@@ -288,49 +309,175 @@ export default function DirectoryTab() {
             }}
           />
         ) : (
-          <View style={{ gap: 12 }}>
-            {families.map((fam) => (
-              <Pressable key={fam.id} onPress={() => router.push(`/family/${fam.id}`)}>
-                <Card style={styles.row}>
-                  <View style={styles.rowLeft}>
-                    <Text style={styles.famName}>{fam.familyName}</Text>
-                    <Text style={styles.meta}>
-                      {fam.headName} · {fam.gotra} gotra
-                    </Text>
-                    {fam.designatedContact ? (
-                      <Pressable
-                        onPress={() =>
-                          Linking.openURL(
-                            `tel:${fam.designatedContact!.replace(/\s+/g, "")}`
-                          )
-                        }
-                        style={styles.callRow}
+          <View style={{ gap: 10 }}>
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                justifyContent: "space-between",
+                rowGap: 10,
+              }}
+            >
+              {families.map((fam) => {
+                const isOpen = expandedFamilyId === fam.id;
+                const members = fam.familyMembers ?? [];
+                return (
+                  <Card
+                    key={fam.id}
+                    style={{
+                      width: isOpen ? "100%" : "48.3%",
+                      padding: 12,
+                      gap: 6,
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => router.push(`/family/${fam.id}`)}
+                      style={{ gap: 3 }}
+                    >
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          justifyContent: "space-between",
+                          alignItems: "flex-start",
+                          gap: 4,
+                        }}
                       >
-                        <Ionicons
-                          name="call-outline"
-                          size={14}
-                          color={colors.primary}
-                        />
-                        <Text style={styles.callText}>
-                          {fam.designatedContact}
+                        <Text
+                          style={{
+                            flex: 1,
+                            fontFamily: fonts.semibold,
+                            fontSize: 14,
+                            color: colors.ink,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {fam.familyName}
                         </Text>
-                      </Pressable>
+                        <Badge
+                          label={
+                            blood
+                              ? `${blood}:${countBloodGroup(fam, blood)}`
+                              : String(fam.memberCount)
+                          }
+                          variant="primary"
+                        />
+                      </View>
+                      <Text
+                        style={{
+                          fontFamily: fonts.regular,
+                          fontSize: 12,
+                          color: colors.muted,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {fam.headName}
+                      </Text>
+                      <Text
+                        style={{
+                          fontFamily: fonts.regular,
+                          fontSize: 11,
+                          color: colors.muted,
+                        }}
+                        numberOfLines={1}
+                      >
+                        {fam.gotra} · {fam.city}
+                      </Text>
+                    </Pressable>
+
+                    {isOpen ? (
+                      <View
+                        style={{
+                          marginTop: 4,
+                          padding: 10,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                          backgroundColor: colors.canvas,
+                          gap: 6,
+                        }}
+                      >
+                        {members.length === 0 ? (
+                          <Text style={styles.meta}>No member details available.</Text>
+                        ) : (
+                          members.map((m) => (
+                            <View
+                              key={m.id}
+                              style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                              }}
+                            >
+                              <View style={{ flex: 1 }}>
+                                <Text
+                                  style={{
+                                    fontFamily: fonts.semibold,
+                                    fontSize: 13,
+                                    color: colors.ink,
+                                  }}
+                                  numberOfLines={1}
+                                >
+                                  {m.fullName}
+                                </Text>
+                                <Text
+                                  style={{
+                                    fontFamily: fonts.regular,
+                                    fontSize: 11,
+                                    color: colors.muted,
+                                  }}
+                                >
+                                  {m.relationship}
+                                </Text>
+                              </View>
+                              <Text
+                                style={{
+                                  fontFamily: fonts.semibold,
+                                  fontSize: 12,
+                                  color: colors.primary,
+                                }}
+                              >
+                                {m.bloodGroup || "—"}
+                              </Text>
+                            </View>
+                          ))
+                        )}
+                      </View>
                     ) : null}
-                  </View>
-                  <Badge
-                    label={
-                      blood
-                        ? (() => {
-                            const c = countBloodGroup(fam, blood);
-                            return `${blood}: ${c} ${c === 1 ? "member" : "members"}`;
-                          })()
-                        : `${fam.memberCount} members`
-                    }
-                    variant="primary"
-                  />
-                </Card>
-              </Pressable>
-            ))}
+
+                    <Pressable
+                      onPress={() =>
+                        setExpandedFamilyId(isOpen ? null : fam.id)
+                      }
+                      style={{
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                        paddingTop: 6,
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        minHeight: 32,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontFamily: fonts.semibold,
+                          fontSize: 12,
+                          color: colors.primary,
+                        }}
+                      >
+                        {isOpen ? "Hide" : `Members (${members.length || fam.memberCount})`}
+                      </Text>
+                      <Ionicons
+                        name={isOpen ? "chevron-up" : "chevron-down"}
+                        size={14}
+                        color={colors.primary}
+                      />
+                    </Pressable>
+                  </Card>
+                );
+              })}
+            </View>
 
             <View style={{ gap: 8, paddingTop: 4 }}>
               <Text style={styles.countText}>

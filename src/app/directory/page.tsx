@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import {
   Eyebrow,
   SearchInput,
@@ -21,6 +22,15 @@ import {
 import { MemberShell } from "@/components/layout/MemberShell";
 import { GOTRA_OPTIONS, BLOOD_GROUP_OPTIONS } from "@/data/siteConstants";
 
+interface DirectoryFamilyMemberItem {
+  id: string;
+  memberCode: string;
+  fullName: string;
+  relationship: string;
+  bloodGroup: string;
+  status: string;
+}
+
 interface DirectoryFamilyItem {
   id: string;
   familyCode: string;
@@ -32,6 +42,7 @@ interface DirectoryFamilyItem {
   bloodGroups: string[];
   bloodGroupCounts?: Record<string, number>;
   designatedContact?: string;
+  familyMembers?: DirectoryFamilyMemberItem[];
 }
 
 export default function DirectoryPage() {
@@ -44,6 +55,7 @@ export default function DirectoryPage() {
   const [bloodFilter, setBloodFilter] = React.useState("");
   const [showAll, setShowAll] = React.useState(false);
   const [page, setPage] = React.useState(1);
+  const [expandedFamilyId, setExpandedFamilyId] = React.useState<string | null>(null);
   const [familiesList, setFamiliesList] = React.useState<DirectoryFamilyItem[]>([]);
   const [surnameOptions, setSurnameOptions] = React.useState<string[]>([]);
   const [totalFamilies, setTotalFamilies] = React.useState(0);
@@ -294,45 +306,96 @@ export default function DirectoryPage() {
               ) : null}
             </div>
 
-            {/* 3-column desktop / 2-column tablet / 1-column phone card grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {/* Compact 3-column desktop / 2-column tablet / 1-column phone card grid with member dropdown */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
               {pagedFamilies.map((fam) => {
                 const bgCount = bloodFilter ? countBloodGroup(fam, bloodFilter) : 0;
+                const isOpen = expandedFamilyId === fam.id;
+                const members = fam.familyMembers ?? [];
                 return (
-                  <Link
+                  <div
                     key={fam.id}
-                    href={`/directory/${fam.id}`}
-                    className="group flex flex-col justify-between gap-4 rounded-2xl border border-border bg-surface p-6 transition-colors hover:border-primary/40 hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="flex flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-4 transition-colors hover:border-primary/40"
                   >
-                    <div className="space-y-1.5 min-w-0">
+                    <Link
+                      href={`/directory/${fam.id}`}
+                      className="space-y-1 min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
+                    >
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="text-[17px] font-semibold text-ink truncate">
+                        <h2 className="text-[16px] font-semibold text-ink truncate">
                           {fam.familyName}
                         </h2>
-                        <span className="shrink-0 rounded-full bg-tint px-2.5 py-0.5 text-[13px] font-semibold text-primary">
+                        <span className="shrink-0 rounded-full bg-tint px-2.5 py-0.5 text-[12px] font-semibold text-primary">
                           {bloodFilter
                             ? `${bloodFilter}: ${bgCount}`
                             : `${fam.memberCount}`}
                         </span>
                       </div>
-                      <p className="text-[14px] text-muted truncate">
+                      <p className="text-[13px] text-muted truncate">
                         Head: {fam.headName}
                       </p>
-                      <p className="text-[14px] text-muted truncate">
+                      <p className="text-[13px] text-muted truncate">
                         {fam.gotra} gotra · {fam.city}
                       </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 border-t border-border pt-3 text-[14px]">
-                      <span className="text-muted truncate">
-                        {bloodFilter
-                          ? `${bloodFilter}: ${bgCount} ${bgCount === 1 ? "member" : "members"}`
-                          : fam.bloodGroups.slice(0, 4).join(", ")}
-                      </span>
-                      <span className="shrink-0 font-semibold text-primary group-hover:underline">
+                    </Link>
+
+                    {isOpen ? (
+                      <div className="rounded-xl border border-border bg-canvas p-3 space-y-2">
+                        <p className="text-[12px] font-semibold uppercase text-muted">
+                          Members ({members.length || fam.memberCount})
+                        </p>
+                        {members.length === 0 ? (
+                          <p className="text-[13px] text-muted">
+                            No member details available.
+                          </p>
+                        ) : (
+                          <ul className="divide-y divide-border text-[13px]">
+                            {members.map((m) => (
+                              <li
+                                key={m.id}
+                                className="flex items-center justify-between gap-2 py-1.5"
+                              >
+                                <div className="min-w-0">
+                                  <p className="font-medium text-ink truncate">
+                                    {m.fullName}
+                                  </p>
+                                  <p className="text-[12px] text-muted truncate">
+                                    {m.relationship}
+                                  </p>
+                                </div>
+                                <span className="shrink-0 rounded-full bg-tint px-2 py-0.5 text-[12px] font-semibold text-primary">
+                                  {m.bloodGroup || "—"}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5 text-[13px]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedFamilyId(isOpen ? null : fam.id)
+                        }
+                        className="inline-flex min-h-[34px] items-center gap-1 font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        {isOpen ? "Hide members" : `Members (${members.length || fam.memberCount})`}
+                        {isOpen ? (
+                          <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        ) : (
+                          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                      </button>
+                      <Link
+                        href={`/directory/${fam.id}`}
+                        className="shrink-0 font-semibold text-muted hover:text-primary hover:underline"
+                      >
                         View →
-                      </span>
+                      </Link>
                     </div>
-                  </Link>
+                  </div>
                 );
               })}
             </div>

@@ -76,17 +76,32 @@ export async function GET(request: Request) {
 
   const start = (page - 1) * limit;
 
-  // Slim projected fields only (never send full nested member arrays in list API)
+  // Slim projected fields only (never expose private member phone numbers/emails to non-admins)
   const families = filteredFamilies.slice(start, start + limit).map((f) => {
     const bloodGroupCounts: Record<string, number> = {};
-    if (Array.isArray(f.members) && f.members.length > 0) {
-      for (const m of f.members) {
-        if (m.bloodGroup) {
-          bloodGroupCounts[m.bloodGroup] =
-            (bloodGroupCounts[m.bloodGroup] ?? 0) + 1;
-        }
-      }
-    }
+    const familyMembers = Array.isArray(f.members)
+      ? f.members.map((m) => {
+          if (m.bloodGroup) {
+            bloodGroupCounts[m.bloodGroup] =
+              (bloodGroupCounts[m.bloodGroup] ?? 0) + 1;
+          }
+          return {
+            id: m.id,
+            memberCode: m.memberCode,
+            fullName: m.fullName,
+            relationship: m.relationship,
+            bloodGroup: m.bloodGroup,
+            status: m.status,
+            // Only admins receive member email / phone inside dropdown
+            ...(isAdmin
+              ? {
+                  email: m.email || undefined,
+                  publicContact: m.publicContact || undefined,
+                }
+              : {}),
+          };
+        })
+      : [];
     return {
       id: f.id,
       familyCode: f.familyCode,
@@ -98,6 +113,7 @@ export async function GET(request: Request) {
       bloodGroups: f.bloodGroups,
       bloodGroupCounts,
       designatedContact: f.designatedContact,
+      familyMembers,
     };
   });
 
